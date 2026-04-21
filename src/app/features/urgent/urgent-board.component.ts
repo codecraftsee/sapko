@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { UrgentService } from '../../core/services/urgent.service';
 import { UrgentRequest, UrgentType } from '../../core/models/api.models';
 import { ThemeService } from '../../core/services/theme.service';
+import { AuthService } from '../../core/services/auth.service';
 import { environment } from '../../../environments/environment';
 
 const TYPE_ICONS: Record<UrgentType, string> = {
@@ -29,8 +30,17 @@ const TYPE_LABELS: Record<UrgentType, string> = {
   imports: [RouterLink],
   template: `
     <header class="page-header">
-      <h1>Hitni oglasi</h1>
-      <p>Sve hitne potrebe na jednom mestu.</p>
+      <div class="header-row">
+        <div>
+          <h1>Hitni oglasi</h1>
+          <p>Sve hitne potrebe na jednom mestu.</p>
+        </div>
+        @if (auth.isLoggedIn()) {
+          <a routerLink="/urgentno/novo" class="btn-add">
+            <i data-lucide="plus" class="btn-icon"></i> Dodaj oglas
+          </a>
+        }
+      </div>
       <div class="tabs">
         <button (click)="setType(undefined)" [class.active]="!type()">Sve</button>
         @for (t of types; track t) {
@@ -68,8 +78,12 @@ const TYPE_LABELS: Record<UrgentType, string> = {
   styles: [`
     :host { display: block; max-width: 1000px; margin: 0 auto; padding: 2rem; }
     .page-header { margin-bottom: 0.5rem; }
+    .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
     .page-header h1 { margin: 0 0 0.5rem; font-family: var(--font-display); }
     .page-header p { color: var(--color-text-muted); margin: 0; }
+    .btn-add { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1.25rem; background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light)); color: white; border-radius: var(--radius-card); text-decoration: none; font-weight: 600; font-size: 0.9rem; white-space: nowrap; transition: transform 0.15s, box-shadow 0.2s; }
+    .btn-add:hover { transform: translateY(-2px); box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primary) 40%, transparent); color: white; }
+    .btn-icon { width: 1rem; height: 1rem; }
     .tabs { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
     .tab-icon { width: 1rem; height: 1rem; }
     .badge-icon { width: 0.8rem; height: 0.8rem; }
@@ -137,6 +151,7 @@ const TYPE_LABELS: Record<UrgentType, string> = {
 export class UrgentBoardComponent {
   private svc   = inject(UrgentService);
   theme         = inject(ThemeService);
+  auth          = inject(AuthService);
 
   items   = signal<UrgentRequest[]>([]);
   type    = signal<UrgentType | undefined>(undefined);

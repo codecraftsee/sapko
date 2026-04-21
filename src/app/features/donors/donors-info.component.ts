@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-donors-info',
@@ -14,7 +15,11 @@ import { RouterLink } from '@angular/router';
       </p>
 
       <div class="cta">
-        <a routerLink="/moj-nalog" class="btn">Registruj svog ljubimca kao donora</a>
+        @if (auth.isLoggedIn()) {
+          <a routerLink="/donori/registruj" class="btn">Registruj svog ljubimca kao donora</a>
+        } @else {
+          <a routerLink="/prijava" class="btn">Prijavi se da registruješ donora</a>
+        }
       </div>
     </section>
 
@@ -72,4 +77,6 @@ import { RouterLink } from '@angular/router';
     ul, ol { line-height: 1.8; color: var(--color-text-muted); }
   `],
 })
-export class DonorsInfoComponent {}
+export class DonorsInfoComponent {
+  auth = inject(AuthService);
+}

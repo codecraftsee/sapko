@@ -24,8 +24,19 @@ export class AuthService {
     return localStorage.getItem(REFRESH_KEY);
   }
 
+  readonly profileComplete = computed(() => {
+    const u = this._user();
+    return !!u && !!u.full_name?.trim() && !!u.phone?.trim();
+  });
+
   loadCurrentUser(): Observable<User> {
     return this.http.get<User>(`${this.base}/api/auth/me`).pipe(
+      tap((u) => this._user.set(u)),
+    );
+  }
+
+  updateMe(payload: { full_name?: string; phone?: string; city?: string }): Observable<User> {
+    return this.http.put<User>(`${this.base}/api/users/me`, payload).pipe(
       tap((u) => this._user.set(u)),
     );
   }

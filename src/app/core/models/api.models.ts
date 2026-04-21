@@ -48,6 +48,14 @@ export interface Pet {
   photos: PetPhoto[];
 }
 
+export interface UserPublic {
+  id: string;
+  full_name?: string;
+  phone?: string;
+  email: string;
+  city?: string;
+}
+
 export interface AdoptionListing {
   id: string;
   pet_id: string;
@@ -55,6 +63,7 @@ export interface AdoptionListing {
   status: AdoptionStatus;
   created_at: string;
   pet?: Pet;
+  owner?: UserPublic;
 }
 
 export interface DonorRegistration {
@@ -82,6 +91,7 @@ export interface UrgentRequest {
   extra_data?: Record<string, unknown>;
   created_at: string;
   photos: { id: string; url: string; sort_order: number }[];
+  author?: UserPublic;
 }
 
 export interface TokenResponse {
