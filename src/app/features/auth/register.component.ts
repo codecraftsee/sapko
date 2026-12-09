@@ -10,13 +10,28 @@ import { AuthService } from '../../core/services/auth.service';
     <div class="auth-card">
       <h1>Registracija</h1>
       <form (ngSubmit)="submit()">
-        <label>Email <input type="email" [(ngModel)]="email" name="email" required /></label>
-        <label>Ime i prezime <input [(ngModel)]="fullName" name="fullName" /></label>
-        <label>Grad <input [(ngModel)]="city" name="city" /></label>
-        <label>Telefon <input [(ngModel)]="phone" name="phone" /></label>
-        <label>Lozinka <input type="password" [(ngModel)]="password" name="password" minlength="8" required /></label>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="email" name="email" required />
+        </div>
+        <div class="field">
+          <label>Ime i prezime</label>
+          <input [(ngModel)]="fullName" name="fullName" />
+        </div>
+        <div class="field">
+          <label>Grad</label>
+          <input [(ngModel)]="city" name="city" />
+        </div>
+        <div class="field">
+          <label>Telefon</label>
+          <input [(ngModel)]="phone" name="phone" />
+        </div>
+        <div class="field">
+          <label>Lozinka</label>
+          <input type="password" [(ngModel)]="password" name="password" minlength="8" required />
+        </div>
         @if (error()) { <p class="error">{{ error() }}</p> }
-        <button type="submit" [disabled]="loading()">
+        <button type="submit" class="btn btn--block" [disabled]="loading()">
           {{ loading() ? 'Učitavanje…' : 'Registruj se' }}
         </button>
       </form>
@@ -24,15 +39,18 @@ import { AuthService } from '../../core/services/auth.service';
     </div>
   `,
   styles: [`
-    .auth-card { max-width: 400px; margin: 3rem auto; padding: 2rem; background: #fff; border-radius: 12px; border: 1px solid #eee; }
-    h1 { margin: 0 0 1.5rem; }
-    label { display: block; margin-bottom: 1rem; font-weight: 500; }
-    input { display: block; width: 100%; padding: 0.6rem; border: 1px solid #ddd; border-radius: 6px; margin-top: 0.35rem; }
-    button { width: 100%; padding: 0.75rem; background: #d94d4d; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
-    button:disabled { opacity: 0.6; }
-    .error { color: #b91c1c; font-size: 0.9rem; }
-    .alt { margin-top: 1rem; text-align: center; font-size: 0.9rem; color: #666; }
-    .alt a { color: #d94d4d; }
+    .auth-card {
+      max-width: 460px;
+      margin: 3rem auto;
+      padding: 2.25rem;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+    }
+    h1 { margin: 0 0 1.5rem; font-size: 1.75rem; }
+    .alt { margin-top: 1.25rem; text-align: center; font-size: 0.9rem; color: var(--text-muted); }
+    .alt a { color: var(--primary); font-weight: 600; }
   `],
 })
 export class RegisterComponent {

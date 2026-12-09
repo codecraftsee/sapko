@@ -16,8 +16,15 @@ import { AuthService } from './core/services/auth.service';
     </footer>
   `,
   styles: [`
-    main { min-height: calc(100vh - 140px); background: #fafafa; }
-    footer { text-align: center; padding: 1.5rem; color: #888; font-size: 0.9rem; border-top: 1px solid #eee; }
+    main { min-height: calc(100vh - 140px); background: var(--bg-base); }
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+    }
   `],
 })
 export class App implements OnInit {

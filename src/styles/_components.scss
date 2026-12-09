@@ -1,0 +1,200 @@
+// ---------- Reusable primitives ----------
+
+// Material Symbols (Rounded). Usage: <span class="icon">pets</span>
+.icon {
+  font-family: 'Material Symbols Rounded';
+  font-weight: 400;
+  font-style: normal;
+  font-size: 1.25rem;
+  line-height: 1;
+  display: inline-flex;
+  vertical-align: middle;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+.icon--filled { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24; }
+.icon--sm { font-size: 1rem; }
+.icon--lg { font-size: 1.75rem; }
+
+// Tile — circular/rounded icon container used on cards, eyebrows, etc.
+.tile {
+  display: inline-flex;
+  align-items: center; justify-content: center;
+  width: 44px; height: 44px;
+  background: var(--primary-soft-bg);
+  color: var(--primary-hover);
+  border-radius: var(--radius-md);
+  margin-bottom: 0.75rem;
+}
+.tile--urgent {
+  background: var(--urgent-soft-bg);
+  color: var(--urgent);
+}
+.tile--sm { width: 36px; height: 36px; }
+
+// Buttons
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.35rem;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+.btn:hover { background: var(--primary-hover); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn--ghost {
+  background: transparent;
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1.5px var(--primary-soft-border);
+}
+.btn--ghost:hover {
+  background: var(--primary-soft-bg);
+}
+
+.btn--urgent {
+  background: var(--urgent);
+}
+.btn--urgent:hover {
+  background: var(--urgent-hover);
+}
+
+.btn--lg { padding: 0.9rem 1.75rem; font-size: 1rem; }
+.btn--sm { padding: 0.45rem 0.9rem; font-size: 0.85rem; }
+.btn--block { width: 100%; }
+
+// Cards
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 1.5rem;
+}
+.card--urgent {
+  background: var(--urgent-soft-bg);
+  border-color: var(--urgent-soft-border);
+}
+
+// Form inputs
+.input,
+.field input,
+.field textarea,
+.field select {
+  display: block;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.input:focus,
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--bg-card);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.field {
+  display: block;
+  margin-bottom: 1rem;
+}
+.field > label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+// Pills / chips (filters, tabs)
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.95rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+.pill:hover {
+  background: var(--bg-card);
+  color: var(--text);
+}
+.pill.is-active,
+.pill[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+// Eyebrow / badge label
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  background: var(--primary-soft-bg);
+  color: var(--primary-hover);
+  border: 1px solid var(--primary-soft-border);
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+// Page header used by feature pages
+.page-header {
+  margin-bottom: 1.5rem;
+}
+.page-header h1 {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.4rem;
+}
+.page-header p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+// Utility
+.stack > * + * { margin-top: 1rem; }
+.muted { color: var(--text-muted); }
+.error { color: var(--urgent); font-size: 0.9rem; margin: 0; }

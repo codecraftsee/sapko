@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Šapko — Landing hero variants</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #FBF6EE;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F3EDE1;
+      --text: #1F1B16;
+      --text-muted: #6B5E52;
+      --border: #EDE3D3;
+      --border-strong: #D9CDB8;
+
+      --urgent: #DC2626;
+      --urgent-hover: #B91C1C;
+      --urgent-soft-bg: #FEF2F2;
+      --urgent-soft-border: #FECACA;
+
+      --primary: #D97706;
+      --primary-hover: #B45309;
+      --primary-soft-bg: #FEF3C7;
+      --primary-soft-border: #FDE68A;
+      --on-primary: #FFFFFF;
+      --focus-ring: #FDE68A;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+
+      --shadow-sm: 0 1px 2px rgba(31, 27, 22, 0.04), 0 2px 8px rgba(31, 27, 22, 0.04);
+      --shadow-md: 0 4px 16px rgba(31, 27, 22, 0.06);
+      --shadow-lg: 0 12px 32px rgba(31, 27, 22, 0.08);
+    }
+    [data-theme="cat"] {
+      --primary: #0E7490;
+      --primary-hover: #155E75;
+      --primary-soft-bg: #CFFAFE;
+      --primary-soft-border: #A5F3FC;
+      --focus-ring: #A5F3FC;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: #E8DFCE;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .icon {
+      font-family: 'Material Symbols Rounded';
+      font-size: 1.25rem;
+      line-height: 1;
+      display: inline-flex;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon--filled { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24; }
+    .icon--sm { font-size: 1rem; }
+    .icon--lg { font-size: 1.75rem; }
+    .icon--xl { font-size: 2.5rem; }
+
+    .page-header {
+      padding: 3rem 2rem 1rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .page-header h1 {
+      font-size: 2rem;
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.02em;
+    }
+    .page-header p {
+      max-width: 700px;
+      margin: 0;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .variant-section {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem 2rem 2rem;
+    }
+    .variant-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+    .variant-label::before {
+      content: "";
+      width: 28px; height: 2px;
+      background: var(--text-muted);
+      opacity: 0.4;
+    }
+    .variant-tag {
+      background: var(--text);
+      color: #FBF6EE;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-sm);
+      font-family: 'SFMono-Regular', ui-monospace, monospace;
+      font-size: 0.72rem;
+    }
+    .variant-title {
+      margin: 0 0 0.35rem;
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+    }
+    .variant-desc {
+      margin: 0 0 1.25rem;
+      color: var(--text-muted);
+      max-width: 820px;
+      line-height: 1.55;
+    }
+
+    /* Each preview is a themed mini-page */
+    .mock {
+      background: var(--bg-base);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    /* Fake navbar */
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem 1.5rem;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav .brand {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      font-weight: 700; font-size: 1.2rem; color: var(--primary);
+    }
+    .nav .links {
+      display: flex; gap: 1.25rem;
+      font-size: 0.88rem; color: var(--text);
+    }
+    .nav .links span { color: var(--text); cursor: default; }
+    .nav .links span.active { color: var(--primary); font-weight: 600; }
+    .nav .right { display: flex; gap: 0.6rem; align-items: center; }
+    .nav-chip {
+      display: inline-flex; padding: 3px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+    }
+    .nav-chip button {
+      border: none; background: transparent;
+      padding: 0.3rem 0.7rem;
+      color: var(--text-muted); font: inherit;
+      font-size: 0.8rem; font-weight: 500;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.3rem;
+    }
+    .nav-chip button.active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Shared hero shell */
+    .hero {
+      position: relative;
+      padding: 4rem 2rem 3.5rem;
+      text-align: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 0%, var(--primary-soft-bg) 0%, transparent 55%),
+        radial-gradient(circle at 100% 100%, var(--primary-soft-bg) 0%, transparent 50%);
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      background: var(--primary-soft-bg);
+      color: var(--primary-hover);
+      border: 1px solid var(--primary-soft-border);
+      border-radius: var(--radius-pill);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+      margin: 0 0 0.85rem;
+      letter-spacing: -0.03em;
+    }
+    .hero .lead {
+      margin: 0 auto;
+      max-width: 560px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* ---- Variant 1: two big circular tiles (codecraft-style) ---- */
+    .chooser-two {
+      margin: 2.5rem auto 0;
+      display: flex;
+      gap: 2.5rem;
+      justify-content: center;
+      align-items: center;
+      min-height: 260px;
+      position: relative;
+    }
+    .chooser-two__svg {
+      position: absolute; inset: 0;
+      pointer-events: none;
+      opacity: 0.5;
+    }
+    .tile-orb {
+      position: relative;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+      font: inherit;
+      color: var(--text);
+    }
+    .tile-orb:hover {
+      transform: scale(1.06);
+      box-shadow: var(--shadow-lg);
+    }
+    .tile-orb .icon {
+      font-size: 3.5rem;
+      color: var(--text-muted);
+      transition: color 0.25s ease, transform 0.25s ease;
+    }
+    .tile-orb .label {
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: 0.01em;
+    }
+    .tile-orb--dog:hover { border-color: #D97706; }
+    .tile-orb--dog:hover .icon { color: #D97706; }
+    .tile-orb--cat:hover { border-color: #0E7490; }
+    .tile-orb--cat:hover .icon { color: #0E7490; }
+    .tile-orb.is-active {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 6px var(--primary-soft-bg), var(--shadow-lg);
+    }
+    .tile-orb--dog.is-active {
+      border-color: #D97706;
+      background: #FEF3C7;
+    }
+    .tile-orb--dog.is-active .icon { color: #D97706; }
+    .tile-orb--cat.is-active {
+      border-color: #0E7490;
+      background: #CFFAFE;
+    }
+    .tile-orb--cat.is-active .icon { color: #0E7490; }
+
+    .chooser-caption {
+      margin-top: 1rem;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      min-height: 1.5em;
+    }
+
+    /* ---- Variant 2: full constellation ---- */
+    .constellation {
+      position: relative;
+      width: 480px;
+      height: 360px;
+      margin: 2rem auto 0;
+      max-width: 100%;
+    }
+    .constellation__svg {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      overflow: visible;
+    }
+    .constellation__line {
+      stroke: var(--primary-soft-border);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 6;
+      opacity: 0.7;
+      transition: stroke 0.3s ease, opacity 0.3s ease;
+    }
+    .constellation__line.is-active {
+      stroke: var(--primary);
+      opacity: 1;
+      stroke-dasharray: none;
+    }
+    .constellation__center {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center; justify-content: center;
+      color: var(--primary);
+      box-shadow: var(--shadow-md);
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 2;
+    }
+    .constellation__center.is-big {
+      width: 150px; height: 150px;
+      border-color: var(--primary);
+      background: var(--primary-soft-bg);
+      box-shadow: 0 0 0 8px var(--primary-soft-bg), var(--shadow-lg);
+    }
+    .constellation__center .center-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 0.15rem;
+      color: var(--primary-hover);
+    }
+    .hex-node {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 104px; height: 96px;
+      transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y)));
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 0.25rem;
+      color: var(--primary-hover);
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      z-index: 1;
+    }
+    .hex-node::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: var(--primary-soft-bg);
+      border: 1.5px solid var(--primary-soft-border);
+      clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+      transition: background 0.3s ease;
+      z-index: -1;
+    }
+    .hex-node:hover {
+      transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.08);
+    }
+    .hex-node:hover::before {
+      background: var(--primary-soft-border);
+    }
+    .hex-node.is-active {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .constellation.is-focused .hex-node:not(.is-active) {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+    .hex-node .icon { font-size: 1.5rem; }
+    .sub-orb {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 74px; height: 74px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1.5px solid var(--primary-soft-border);
+      color: var(--primary);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.1rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.4);
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: var(--shadow-sm);
+      z-index: 3;
+      text-decoration: none;
+    }
+    .sub-orb.is-visible {
+      opacity: 1;
+      transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1);
+    }
+    .sub-orb:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft-bg);
+    }
+    .sub-orb .icon { font-size: 1.15rem; }
+
+    /* CTA that can appear after chooser */
+    .hero-cta-stack {
+      margin-top: 1.25rem;
+      min-height: 3rem;
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.5rem;
+      background: var(--primary);
+      color: var(--on-primary);
+      border: none;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease, opacity 0.3s ease;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn--ghost {
+      background: transparent;
+      color: var(--primary);
+      box-shadow: inset 0 0 0 1.5px var(--primary-soft-border);
+    }
+    .btn--ghost:hover { background: var(--primary-soft-bg); }
+    .btn--urgent { background: var(--urgent); }
+    .btn--urgent:hover { background: var(--urgent-hover); }
+    .btn.is-hidden { opacity: 0; pointer-events: none; transform: translateY(4px); }
+
+    /* Below-hero content */
+    .below {
+      padding: 2rem 1.75rem 2.5rem;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 860px) {
+      .below { grid-template-columns: 1fr; }
+    }
+    .section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 0.85rem;
+    }
+    .section-head h2 {
+      font-size: 1.15rem;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .section-head a {
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .pet-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.85rem;
+    }
+    @media (max-width: 720px) {
+      .pet-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    .pet-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .pet-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary-soft-border);
+      box-shadow: var(--shadow-md);
+    }
+    .pet-card__img {
+      height: 110px;
+      background: var(--primary-soft-bg);
+      color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pet-card__img .icon { font-size: 2.25rem; }
+    .pet-card__body { padding: 0.65rem 0.8rem 0.8rem; }
+    .pet-card__body h3 {
+      font-size: 0.9rem; margin: 0 0 0.15rem;
+    }
+    .pet-card__body p {
+      font-size: 0.75rem; color: var(--text-muted); margin: 0;
+    }
+
+    .urgent-card {
+      background: var(--urgent-soft-bg);
+      border: 1px solid var(--urgent-soft-border);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+    }
+    .urgent-card h3 {
+      font-size: 1rem; margin: 0 0 0.3rem;
+    }
+    .urgent-card p {
+      font-size: 0.85rem; color: var(--text-muted); margin: 0 0 0.65rem;
+      line-height: 1.45;
+    }
+    .urgent-badge {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.3rem 0.65rem;
+      background: #fff;
+      color: var(--urgent);
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 0.55rem;
+    }
+    .urgent-card .btn--urgent { padding: 0.55rem 1rem; font-size: 0.85rem; }
+
+    /* Mini "which is active" strip on B variants */
+    .b-indicator {
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+      padding: 0.6rem 1.5rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .b-indicator strong { color: var(--text); }
+  </style>
+</head>
+<body>
+
+  <header class="page-header">
+    <h1>Šapko landing — hero chooser variants</h1>
+    <p>Four combinations. Click the chooser in each hero to see it in action. Navbar's theme chip shows you whether the click changed the site-wide theme (<strong>A</strong>) or not (<strong>B</strong>). Pick your favorite: <code>A1</code>, <code>A2</code>, <code>B1</code>, or <code>B2</code>.</p>
+  </header>
+
+  <!-- ============ A1: Sets theme × Two-orb ============ -->
+  <section class="variant-section">
+    <span class="variant-label">Variant A1</span>
+    <h2 class="variant-title">
+      <span class="variant-tag">A1</span>
+      Two-orb chooser · sets site theme
+    </h2>
+    <p class="variant-desc">
+      Clicking <em>Psi</em> or <em>Mačke</em> sets the theme site-wide (same as navbar chip).
+      Single source of truth. Best if you want the landing page to be a strong entry-point
+      decision that carries through the rest of the site.
+    </p>
+
+    <div class="mock" id="mock-a1">
+      <div class="nav">
+        <span class="brand"><span class="icon icon--lg icon--filled">pets</span> Šapko</span>
+        <div class="links"><span class="active">Početna</span><span>Udomljavanje</span><span>Hitno</span><span>Donori</span></div>
+        <div class="right">
+          <div class="nav-chip">
+            <button class="theme-btn" data-target="dog"><span class="icon icon--sm">pets</span> Pas</button>
+            <button class="theme-btn" data-target="cat"><span class="icon icon--sm">cruelty_free</span> Mačka</button>
+          </div>
+        </div>
+      </div>
+      <div class="hero">
+        <span class="eyebrow"><span class="icon icon--sm icon--filled">volunteer_activism</span> Dobrodošli</span>
+        <h1>Počnite ovde — šta danas tražite?</h1>
+        <p class="lead">Izaberite tim i otkrijte sve što Šapko nudi za njih.</p>
+
+        <div class="chooser-two" data-variant="1" data-action="a">
+          <button class="tile-orb tile-orb--dog" data-target="dog">
+            <span class="icon icon--filled">pets</span>
+            <span class="label">Psi</span>
+          </button>
+          <button class="tile-orb tile-orb--cat" data-target="cat">
+            <span class="icon icon--filled">cruelty_free</span>
+            <span class="label">Mačke</span>
+          </button>
+        </div>
+        <p class="chooser-caption"></p>
+
+        <div class="hero-cta-stack">
+          <a class="btn is-hidden cta-primary">Udomi ljubimca</a>
+          <a class="btn btn--urgent is-hidden cta-urgent">Hitna pomoć</a>
+        </div>
+      </div>
+      <div class="below">
+        <section>
+          <div class="section-head">
+            <h2><span class="species-text">Mogući udomitelji</span></h2>
+            <a>Sve oglase →</a>
+          </div>
+          <div class="pet-strip">
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Luka</h3><p>Beograd · 3 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Mia</h3><p>Novi Sad · 5 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Reks</h3><p>Niš · 2 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Bela</h3><p>Kragujevac · 4 god</p></div></div>
+          </div>
+        </section>
+        <aside>
+          <div class="section-head"><h2>Hitno</h2><a>Sve →</a></div>
+          <div class="urgent-card">
+            <span class="urgent-badge"><span class="icon icon--sm">bloodtype</span> Krv</span>
+            <h3>Hitno — donor krvi za operaciju</h3>
+            <p>Traži se DEA 1.1- donor u Beogradu. Transfuzija do četvrtka.</p>
+            <a class="btn btn--urgent">Otvori oglas</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ A2: Sets theme × Constellation ============ -->
+  <section class="variant-section">
+    <span class="variant-label">Variant A2</span>
+    <h2 class="variant-title">
+      <span class="variant-tag">A2</span>
+      Constellation chooser · sets site theme
+    </h2>
+    <p class="variant-desc">
+      Center "Šapko" mark with two hex nodes around it (<em>Psi</em>, <em>Mačke</em>). Click a node — the other fades,
+      the center grows to show the chosen species, and sub-orbs for Udomi / Hitno / Donori animate out.
+      Sets the site theme on selection. Faithful to the codecraft-web pattern.
+    </p>
+
+    <div class="mock" id="mock-a2">
+      <div class="nav">
+        <span class="brand"><span class="icon icon--lg icon--filled">pets</span> Šapko</span>
+        <div class="links"><span class="active">Početna</span><span>Udomljavanje</span><span>Hitno</span><span>Donori</span></div>
+        <div class="right">
+          <div class="nav-chip">
+            <button class="theme-btn" data-target="dog"><span class="icon icon--sm">pets</span> Pas</button>
+            <button class="theme-btn" data-target="cat"><span class="icon icon--sm">cruelty_free</span> Mačka</button>
+          </div>
+        </div>
+      </div>
+      <div class="hero">
+        <span class="eyebrow"><span class="icon icon--sm icon--filled">volunteer_activism</span> Dobrodošli</span>
+        <h1>Izaberite svoj tim</h1>
+        <p class="lead">Tapnite na vrstu da otkrijete šta Šapko nudi.</p>
+
+        <div class="constellation" data-variant="2" data-action="a">
+          <svg class="constellation__svg" viewBox="-240 -180 480 360" preserveAspectRatio="xMidYMid meet">
+            <line class="constellation__line" data-line="dog" x1="0" y1="0" x2="-150" y2="0"></line>
+            <line class="constellation__line" data-line="cat" x1="0" y1="0" x2="150" y2="0"></line>
+          </svg>
+          <div class="constellation__center">
+            <span class="icon icon--xl icon--filled">pets</span>
+            <span class="center-label">Šapko</span>
+          </div>
+          <button class="hex-node" data-target="dog" style="--x:-150px;--y:0px">
+            <span class="icon icon--filled">pets</span>
+            <span>Psi</span>
+          </button>
+          <button class="hex-node" data-target="cat" style="--x:150px;--y:0px">
+            <span class="icon icon--filled">cruelty_free</span>
+            <span>Mačke</span>
+          </button>
+          <a class="sub-orb" data-sub="udomi" style="--sx:-150px;--sy:-110px">
+            <span class="icon icon--filled">home</span>
+            <span>Udomi</span>
+          </a>
+          <a class="sub-orb" data-sub="hitno" style="--sx:0px;--sy:-140px">
+            <span class="icon icon--filled">emergency</span>
+            <span>Hitno</span>
+          </a>
+          <a class="sub-orb" data-sub="donori" style="--sx:150px;--sy:-110px">
+            <span class="icon icon--filled">bloodtype</span>
+            <span>Donori</span>
+          </a>
+        </div>
+        <p class="chooser-caption"></p>
+      </div>
+      <div class="below">
+        <section>
+          <div class="section-head">
+            <h2><span class="species-text">Mogući udomitelji</span></h2>
+            <a>Sve oglase →</a>
+          </div>
+          <div class="pet-strip">
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Luka</h3><p>Beograd · 3 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Mia</h3><p>Novi Sad · 5 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Reks</h3><p>Niš · 2 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Bela</h3><p>Kragujevac · 4 god</p></div></div>
+          </div>
+        </section>
+        <aside>
+          <div class="section-head"><h2>Hitno</h2><a>Sve →</a></div>
+          <div class="urgent-card">
+            <span class="urgent-badge"><span class="icon icon--sm">bloodtype</span> Krv</span>
+            <h3>Hitno — donor krvi za operaciju</h3>
+            <p>Traži se DEA 1.1- donor u Beogradu. Transfuzija do četvrtka.</p>
+            <a class="btn btn--urgent">Otvori oglas</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ B1: Exploration only × Two-orb ============ -->
+  <section class="variant-section">
+    <span class="variant-label">Variant B1</span>
+    <h2 class="variant-title">
+      <span class="variant-tag">B1</span>
+      Two-orb chooser · exploration mode (theme stays)
+    </h2>
+    <p class="variant-desc">
+      The navbar chip keeps controlling the theme. Clicking an orb only expands the "Below hero"
+      section with that species' content — as a preview. The user can browse both sides of the site
+      without committing a theme choice. The strip below updates, but the overall theme never flips.
+    </p>
+
+    <div class="mock" id="mock-b1">
+      <div class="nav">
+        <span class="brand"><span class="icon icon--lg icon--filled">pets</span> Šapko</span>
+        <div class="links"><span class="active">Početna</span><span>Udomljavanje</span><span>Hitno</span><span>Donori</span></div>
+        <div class="right">
+          <div class="nav-chip">
+            <button class="theme-btn active" data-target="dog"><span class="icon icon--sm">pets</span> Pas</button>
+            <button class="theme-btn" data-target="cat"><span class="icon icon--sm">cruelty_free</span> Mačka</button>
+          </div>
+        </div>
+      </div>
+      <div class="hero">
+        <span class="eyebrow"><span class="icon icon--sm icon--filled">volunteer_activism</span> Dobrodošli</span>
+        <h1>Istražite — pogledajte šta Šapko nudi</h1>
+        <p class="lead">Tapnite da pogledate strip za tu vrstu. Tema sajta ostaje ista.</p>
+
+        <div class="chooser-two" data-variant="1" data-action="b">
+          <button class="tile-orb tile-orb--dog" data-target="dog">
+            <span class="icon icon--filled">pets</span>
+            <span class="label">Psi</span>
+          </button>
+          <button class="tile-orb tile-orb--cat" data-target="cat">
+            <span class="icon icon--filled">cruelty_free</span>
+            <span class="label">Mačke</span>
+          </button>
+        </div>
+        <p class="chooser-caption"></p>
+      </div>
+      <div class="b-indicator">
+        <span class="icon icon--sm">info</span>
+        Tema sajta: <strong class="site-theme-label">Psi</strong> · Pregled ispod: <strong class="preview-label">—</strong>
+      </div>
+      <div class="below">
+        <section>
+          <div class="section-head">
+            <h2><span class="species-text">Pregled — udomitelji</span></h2>
+            <a>Sve oglase →</a>
+          </div>
+          <div class="pet-strip">
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Luka</h3><p>Beograd · 3 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Mia</h3><p>Novi Sad · 5 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Reks</h3><p>Niš · 2 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Bela</h3><p>Kragujevac · 4 god</p></div></div>
+          </div>
+        </section>
+        <aside>
+          <div class="section-head"><h2>Hitno</h2><a>Sve →</a></div>
+          <div class="urgent-card">
+            <span class="urgent-badge"><span class="icon icon--sm">bloodtype</span> Krv</span>
+            <h3>Hitno — donor krvi</h3>
+            <p>Traži se donor u Beogradu. Hitno.</p>
+            <a class="btn btn--urgent">Otvori oglas</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ B2: Exploration only × Constellation ============ -->
+  <section class="variant-section">
+    <span class="variant-label">Variant B2</span>
+    <h2 class="variant-title">
+      <span class="variant-tag">B2</span>
+      Constellation chooser · exploration mode (theme stays)
+    </h2>
+    <p class="variant-desc">
+      Same constellation as A2, but selecting a species does not flip the site theme — it only reveals
+      the sub-orbs and updates the preview below. The navbar chip is the only thing that can flip themes.
+    </p>
+
+    <div class="mock" id="mock-b2">
+      <div class="nav">
+        <span class="brand"><span class="icon icon--lg icon--filled">pets</span> Šapko</span>
+        <div class="links"><span class="active">Početna</span><span>Udomljavanje</span><span>Hitno</span><span>Donori</span></div>
+        <div class="right">
+          <div class="nav-chip">
+            <button class="theme-btn active" data-target="dog"><span class="icon icon--sm">pets</span> Pas</button>
+            <button class="theme-btn" data-target="cat"><span class="icon icon--sm">cruelty_free</span> Mačka</button>
+          </div>
+        </div>
+      </div>
+      <div class="hero">
+        <span class="eyebrow"><span class="icon icon--sm icon--filled">volunteer_activism</span> Dobrodošli</span>
+        <h1>Istražite ponudu</h1>
+        <p class="lead">Tapnite čvor da vidite šta Šapko nudi za tu vrstu.</p>
+
+        <div class="constellation" data-variant="2" data-action="b">
+          <svg class="constellation__svg" viewBox="-240 -180 480 360" preserveAspectRatio="xMidYMid meet">
+            <line class="constellation__line" data-line="dog" x1="0" y1="0" x2="-150" y2="0"></line>
+            <line class="constellation__line" data-line="cat" x1="0" y1="0" x2="150" y2="0"></line>
+          </svg>
+          <div class="constellation__center">
+            <span class="icon icon--xl icon--filled">pets</span>
+            <span class="center-label">Šapko</span>
+          </div>
+          <button class="hex-node" data-target="dog" style="--x:-150px;--y:0px">
+            <span class="icon icon--filled">pets</span>
+            <span>Psi</span>
+          </button>
+          <button class="hex-node" data-target="cat" style="--x:150px;--y:0px">
+            <span class="icon icon--filled">cruelty_free</span>
+            <span>Mačke</span>
+          </button>
+          <a class="sub-orb" data-sub="udomi" style="--sx:-150px;--sy:-110px"><span class="icon icon--filled">home</span><span>Udomi</span></a>
+          <a class="sub-orb" data-sub="hitno" style="--sx:0px;--sy:-140px"><span class="icon icon--filled">emergency</span><span>Hitno</span></a>
+          <a class="sub-orb" data-sub="donori" style="--sx:150px;--sy:-110px"><span class="icon icon--filled">bloodtype</span><span>Donori</span></a>
+        </div>
+        <p class="chooser-caption"></p>
+      </div>
+      <div class="b-indicator">
+        <span class="icon icon--sm">info</span>
+        Tema sajta: <strong class="site-theme-label">Psi</strong> · Pregled ispod: <strong class="preview-label">—</strong>
+      </div>
+      <div class="below">
+        <section>
+          <div class="section-head">
+            <h2><span class="species-text">Pregled — udomitelji</span></h2>
+            <a>Sve oglase →</a>
+          </div>
+          <div class="pet-strip">
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Luka</h3><p>Beograd · 3 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Mia</h3><p>Novi Sad · 5 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Reks</h3><p>Niš · 2 god</p></div></div>
+            <div class="pet-card"><div class="pet-card__img"><span class="icon icon--filled">pets</span></div><div class="pet-card__body"><h3>Bela</h3><p>Kragujevac · 4 god</p></div></div>
+          </div>
+        </section>
+        <aside>
+          <div class="section-head"><h2>Hitno</h2><a>Sve →</a></div>
+          <div class="urgent-card">
+            <span class="urgent-badge"><span class="icon icon--sm">bloodtype</span> Krv</span>
+            <h3>Hitno — donor krvi</h3>
+            <p>Traži se donor. Hitno.</p>
+            <a class="btn btn--urgent">Otvori oglas</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <footer style="max-width:1400px;margin:0 auto;padding:1rem 2rem 3rem;color:#6B5E52;font-size:0.82rem;">
+    Each hero is interactive. <strong>A variants</strong> flip the mock's navbar chip + theme when you pick. <strong>B variants</strong> leave the chip alone and only update the preview below. Type out your pick: <code>A1 / A2 / B1 / B2</code>.
+  </footer>
+
+  <script>
+    // Per-mock state. Each mock reacts independently.
+    const mocks = document.querySelectorAll('.mock');
+
+    mocks.forEach(mock => {
+      const id = mock.id;
+      const action = mock.querySelector('[data-action]')?.dataset.action; // "a" or "b"
+      const variant = mock.querySelector('[data-variant]')?.dataset.variant; // "1" or "2"
+      const isConstellation = variant === '2';
+      const themeBtns = mock.querySelectorAll('.theme-btn');
+
+      // Caption / CTAs
+      const caption = mock.querySelector('.chooser-caption');
+      const ctaPrimary = mock.querySelector('.cta-primary');
+      const ctaUrgent = mock.querySelector('.cta-urgent');
+
+      // State
+      let selected = null;
+      // B variants default site-theme to dog for the illustration
+      let siteTheme = action === 'b' ? 'dog' : null;
+
+      // Apply initial theme variable so palette is consistent
+      if (siteTheme === 'dog') mock.removeAttribute('data-theme');
+
+      function setSiteTheme(t) {
+        siteTheme = t;
+        if (t === 'cat') mock.setAttribute('data-theme', 'cat');
+        else mock.removeAttribute('data-theme');
+        themeBtns.forEach(b => b.classList.toggle('active', b.dataset.target === t));
+      }
+
+      function updatePreviewSpecies(species) {
+        const label = species === 'dog' ? 'Psi' : 'Mačke';
+        mock.querySelectorAll('.species-text').forEach(el => {
+          el.textContent = action === 'a' ? 'Mogući udomitelji' : 'Pregled — udomitelji';
+        });
+        const previewLbl = mock.querySelector('.preview-label');
+        if (previewLbl) previewLbl.textContent = label;
+        const siteLbl = mock.querySelector('.site-theme-label');
+        if (siteLbl) siteLbl.textContent = siteTheme === 'dog' ? 'Psi' : 'Mačke';
+      }
+
+      function activateTwoOrb(t) {
+        selected = t;
+        mock.querySelectorAll('.tile-orb').forEach(o => {
+          o.classList.toggle('is-active', o.dataset.target === t);
+        });
+        const label = t === 'dog' ? 'Psi' : 'Mačke';
+        if (caption) caption.textContent = `Odabrano: ${label}. Šapko sada prikazuje ponudu za ${t === 'dog' ? 'pse' : 'mačke'}.`;
+        if (ctaPrimary) {
+          ctaPrimary.textContent = t === 'dog' ? 'Udomi psa' : 'Udomi mačku';
+          ctaPrimary.classList.remove('is-hidden');
+        }
+        if (ctaUrgent) {
+          ctaUrgent.textContent = 'Hitna pomoć';
+          ctaUrgent.classList.remove('is-hidden');
+        }
+        if (action === 'a') setSiteTheme(t);
+        updatePreviewSpecies(t);
+      }
+
+      function activateConstellation(t) {
+        selected = t;
+        const constellation = mock.querySelector('.constellation');
+        const center = constellation.querySelector('.constellation__center');
+        constellation.classList.add('is-focused');
+        constellation.querySelectorAll('.hex-node').forEach(n => {
+          n.classList.toggle('is-active', n.dataset.target === t);
+        });
+        constellation.querySelectorAll('.constellation__line').forEach(l => {
+          l.classList.toggle('is-active', l.dataset.line === t);
+        });
+        // Center becomes big & shows species
+        center.classList.add('is-big');
+        const iconName = t === 'dog' ? 'pets' : 'cruelty_free';
+        const label = t === 'dog' ? 'Psi' : 'Mačke';
+        center.innerHTML = `<span class="icon icon--xl icon--filled">${iconName}</span><span class="center-label">${label}</span>`;
+        // Reveal sub-orbs
+        constellation.querySelectorAll('.sub-orb').forEach(s => s.classList.add('is-visible'));
+        if (caption) caption.textContent = `Odabrano: ${label}. Kliknite na podčvor da otvorite sekciju.`;
+        if (action === 'a') setSiteTheme(t);
+        updatePreviewSpecies(t);
+      }
+
+      // Wire up orbs
+      mock.querySelectorAll('.tile-orb').forEach(orb => {
+        orb.addEventListener('click', e => {
+          activateTwoOrb(orb.dataset.target);
+        });
+      });
+      // Wire up hex nodes
+      mock.querySelectorAll('.hex-node').forEach(node => {
+        node.addEventListener('click', e => {
+          activateConstellation(node.dataset.target);
+        });
+      });
+      // Wire navbar chip (A and B both let you click it directly)
+      themeBtns.forEach(btn => {
+        btn.addEventListener('click', e => {
+          setSiteTheme(btn.dataset.target);
+          updatePreviewSpecies(selected || siteTheme);
+        });
+      });
+    });
+  </script>
+
+</body>
+</html>
