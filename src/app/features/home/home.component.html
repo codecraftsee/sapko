@@ -1,0 +1,142 @@
+<section class="hero">
+  <div class="ui-container hero-grid">
+    <div class="hero-copy">
+      <span class="ui-eyebrow">Psi i mačke u Srbiji</span>
+      <h1>Svakoj šapi<br />treba neko.</h1>
+      <p class="lead">
+        Udomite ljubimca, pomozite izgubljenom da se vrati kući ili se javite kad je pomoć hitna. Sve na jednom
+        mestu, besplatno.
+      </p>
+      <form class="search" role="search" (ngSubmit)="searchCity()">
+        <label class="search-field">
+          <app-icon name="pin" />
+          <span class="ui-visually-hidden">Grad</span>
+          <input type="text" name="grad" [(ngModel)]="city" placeholder="Vaš grad, npr. Beograd" autocomplete="address-level2" />
+        </label>
+        <button type="submit" class="ui-btn ui-btn--primary">Pogledaj oglase</button>
+      </form>
+    </div>
+
+    <div class="intents">
+      @for (intent of intents; track intent.link) {
+        <a class="intent" [routerLink]="intent.link">
+          <span class="intent-icon" [class]="'intent-icon tone-' + intent.tone"><app-icon [name]="intent.icon" /></span>
+          <strong>{{ intent.title }}</strong>
+          <span class="intent-text">{{ intent.text }}</span>
+        </a>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="latest" aria-labelledby="latest-title">
+  <div class="ui-container stack">
+    <div class="section-head">
+      <div>
+        <h2 id="latest-title">Najnoviji oglasi</h2>
+        <p class="muted">Iz cele Srbije, najnoviji prvi.</p>
+      </div>
+      <div class="tabs" role="group" aria-label="Vrsta životinje">
+        @for (tab of speciesTabs; track tab.value) {
+          <button type="button" class="ui-tab" [attr.aria-pressed]="species() === tab.value" (click)="species.set(tab.value)">
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="tabs scroll" role="group" aria-label="Vrsta oglasa">
+      @for (tab of kindTabs; track tab.value) {
+        <button type="button" class="ui-tab" [attr.aria-pressed]="kind() === tab.value" (click)="kind.set(tab.value)">
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="grid" aria-busy="true" aria-label="Učitavanje oglasa">
+        @for (i of skeletons; track i) {
+          <div class="skeleton"></div>
+        }
+      </div>
+    } @else if (failed()) {
+      <app-empty-state icon="alert" title="Oglasi trenutno nisu dostupni" text="Proverite internet vezu i pokušajte ponovo.">
+        <button type="button" class="ui-btn ui-btn--outline" (click)="load()">Pokušaj ponovo</button>
+      </app-empty-state>
+    } @else if (!hasAnyListing()) {
+      <app-empty-state
+        title="Još nema oglasa"
+        text="Šapko je tek počeo sa radom. Budite prvi: objavite ljubimca za udomljavanje ili prijavite izgubljenog ili pronađenog."
+      >
+        <a routerLink="/prijavi" class="ui-btn ui-btn--primary"><app-icon name="plus" [size]="18" />Objavi oglas</a>
+      </app-empty-state>
+    } @else if (feed().length === 0) {
+      <app-empty-state icon="search" title="Nema oglasa za ovaj izbor" text="Probajte drugu vrstu oglasa ili životinje.">
+        <button type="button" class="ui-btn ui-btn--outline" (click)="resetFilters()">Prikaži sve</button>
+      </app-empty-state>
+    } @else {
+      <div class="grid">
+        @for (card of feed(); track card.kind + card.id) {
+          <app-listing-card [listing]="card" />
+        }
+      </div>
+      <div class="more">
+        <a routerLink="/udomi" class="ui-btn ui-btn--outline">Udomljavanje</a>
+        <a routerLink="/izgubljeno-nadjeno" class="ui-btn ui-btn--outline">Izgubljeno i nađeno</a>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="urgent" aria-labelledby="urgent-title">
+  <div class="ui-container stack">
+    <div class="section-head">
+      <div>
+        <span class="ui-eyebrow eyebrow-urgent">Hitno</span>
+        <h2 id="urgent-title">Ovo ne može da čeka.</h2>
+      </div>
+      <a routerLink="/urgentno" class="link">Sve hitne potrebe</a>
+    </div>
+
+    @if (help().length) {
+      <div class="help-grid">
+        @for (item of help(); track item.id) {
+          <a class="help" [routerLink]="['/urgentno', item.id]">
+            <span class="help-top">
+              <span class="ui-badge ui-badge--urgent">{{ item.badge }}</span>
+              <span class="muted small">{{ item.when }}</span>
+            </span>
+            <strong>{{ item.title }}</strong>
+            <span class="help-text">{{ item.description }}</span>
+            <span class="muted small">{{ item.city }}</span>
+          </a>
+        }
+      </div>
+    } @else if (!loading()) {
+      <p class="calm">Trenutno nema hitnih poziva.</p>
+    }
+  </div>
+</section>
+
+<section class="donors">
+  <div class="ui-container">
+    <div class="donor-band">
+      <div class="donor-copy">
+        <span class="ui-eyebrow eyebrow-light">Donori krvi</span>
+        <h2>Vaš pas ili mačka može da spasi život.</h2>
+        <p>
+          Prijavite ljubimca u registar donora. Kad je krv hitno potrebna, veterinari mogu brzo da pronađu
+          odgovarajućeg donora u vašem gradu.
+        </p>
+        <div class="donor-actions">
+          <a routerLink="/donori" class="ui-btn ui-btn--light">Postanite donor</a>
+        </div>
+      </div>
+      <ul class="donor-points">
+        <li><app-icon name="check" />Registar vide samo verifikovani veterinari</li>
+        <li><app-icon name="check" />Vi uvek odlučujete da li ćete pomoći</li>
+        <li><app-icon name="check" />Krvnu grupu ne morate znati unapred</li>
+      </ul>
+    </div>
+  </div>
+</section>

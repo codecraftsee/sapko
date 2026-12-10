@@ -2,9 +2,9 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, in
 import { createIcons, icons } from 'lucide';
 import { RouterLink } from '@angular/router';
 import { UrgentService } from '../../core/services/urgent.service';
-import { UrgentRequest, UrgentType } from '../../core/models/api.models';
-import { ThemeService, PetType } from '../../core/services/theme.service';
-import { environment } from '../../../environments/environment';
+import { Species, UrgentRequest, UrgentType } from '../../core/models/api.models';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
+import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
 
 interface UrgentMeta {
   icon: string;
@@ -37,24 +37,17 @@ interface UrgentCard {
   title: string;
   description: string;
   city: string;
-  species?: PetType;
+  species?: Species;
   featured?: boolean;
+  photoUrl?: string;
 }
-
-const FALLBACK: UrgentCard[] = [
-  { type: 'blood', badge: 'Krv · DEA 1.1−', badgeIcon: 'droplets', ctaLabel: 'Otvori oglas', time: 'Pre 2h', title: 'Hitno traži se donor krvi za operaciju u Beogradu', description: 'Đina ima planiranu operaciju do četvrtka i potreban joj je donor sa DEA 1.1− krvnom grupom.', city: 'Beograd · Vetex klinika', species: 'dog', featured: true },
-  { type: 'medical_fundraising', badge: 'Lečenje', badgeIcon: 'syringe', ctaLabel: 'Doniraj', time: 'Pre 6h', title: 'Sakupljamo za operaciju kuka — mačka Riba', description: 'Potrebno je 65.000 din za operaciju displazije kuka. Sakupljeno do sad: 42.000 din.', city: 'Novi Sad', species: 'cat' },
-  { type: 'food_donation', badge: 'Hrana', badgeIcon: 'utensils', ctaLabel: 'Pomozi', time: 'Juče', title: 'Azilu u Vranju potrebna hrana za štence', description: 'Trenutno 32 šteneta na brizi. Trebamo suvu hranu za štence i konzerve.', city: 'Vranje', species: 'dog' },
-  { type: 'blood', badge: 'Krv · DEA 1.1+', badgeIcon: 'droplets', ctaLabel: 'Otvori oglas', time: 'Juče', title: 'Donor potreban za maleno štene u Kragujevcu', description: 'Štene od 4 meseca prebačeno na hitnu intervenciju, hitno potrebna transfuzija.', city: 'Kragujevac', species: 'dog' },
-  { type: 'medical_fundraising', badge: 'Lečenje', badgeIcon: 'syringe', ctaLabel: 'Doniraj', time: 'Pre 3 dana', title: 'Štene Mrva — sakupljanje za parvo terapiju', description: 'Pozitivno na parvovirus, potrebna intenzivna terapija.', city: 'Beograd', species: 'dog' },
-];
 
 const PAGE_SIZE = 9;
 
 @Component({
   selector: 'app-urgent-board',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink],
+  imports: [RouterLink, EmptyStateComponent],
   template: `
     <!-- ===================== PAGE HEADER ===================== -->
     <section class="page-header page-header--urgent">
@@ -67,23 +60,11 @@ const PAGE_SIZE = 9;
             </span>
             <h1>Ovo ne može da čeka.</h1>
             <p class="lead">
-              Svaki sat je važan. Ovde su trenutno otvoreni hitni pozivi — donori krvi, izgubljeni ljubimci,
-              povređene životinje koje traže vet ili dom, sakupljanje za lečenje.
+              Otvoreni pozivi za pomoć: donori krvi, lečenje, hrana i druga hitna pomoć za pse i mačke.
+              @if (!loading() && !error() && totalCount() > 0) {
+                Trenutno otvorenih poziva: <strong>{{ totalCount() }}</strong>.
+              }
             </p>
-          </div>
-          <div class="page-header__stats">
-            <div class="ph-stat ph-stat--urgent">
-              <span class="ph-stat__num">{{ totalCount() }}</span>
-              <span class="ph-stat__label">aktivnih hitnih</span>
-            </div>
-            <div class="ph-stat">
-              <span class="ph-stat__num">3h</span>
-              <span class="ph-stat__label">prosečan odziv</span>
-            </div>
-            <div class="ph-stat">
-              <span class="ph-stat__num">87%</span>
-              <span class="ph-stat__label">rešeno za 48h</span>
-            </div>
           </div>
         </div>
       </div>
@@ -92,21 +73,15 @@ const PAGE_SIZE = 9;
     <!-- ===================== TYPE TABS ===================== -->
     <section class="type-tabs-bar">
       <div class="container">
-        <div class="species-chips" role="group" aria-label="Filter po vrsti">
-          <button
-            class="filter-chip"
-            [class.is-active]="speciesFilter() === 'dog'"
-            (click)="setSpecies('dog')"
-          >
-            <i data-lucide="dog"></i> Psi
-          </button>
-          <button
-            class="filter-chip"
-            [class.is-active]="speciesFilter() === 'cat'"
-            (click)="setSpecies('cat')"
-          >
-            <i data-lucide="cat"></i> Mačke
-          </button>
+        <div class="species-chips" role="group" aria-label="Vrsta životinje">
+          @for (opt of speciesOptions; track opt.label) {
+            <button
+              type="button"
+              class="ui-tab"
+              [attr.aria-pressed]="speciesFilter() === opt.value"
+              (click)="setSpecies(opt.value)"
+            >{{ opt.label }}</button>
+          }
         </div>
 
         <div class="type-tabs" role="tablist">
@@ -130,15 +105,11 @@ const PAGE_SIZE = 9;
           }
         </div>
 
-        <div class="toolbar__meta">
-          <span><strong>{{ filtered().length }}</strong> aktivnih hitnih{{ pagedRangeLabel() }}</span>
-          <span class="toolbar__sort">
-            Sortiraj:
-            <button class="filter-chip filter-chip--select" disabled>
-              Najnoviji prvi <i data-lucide="chevron-down"></i>
-            </button>
-          </span>
-        </div>
+        @if (!loading() && filtered().length > 0) {
+          <div class="toolbar__meta">
+            <span><strong>{{ filtered().length }}</strong> otvorenih poziva{{ pagedRangeLabel() }}</span>
+          </div>
+        }
       </div>
     </section>
 
@@ -147,13 +118,29 @@ const PAGE_SIZE = 9;
       <div class="container">
         @if (loading()) {
           <p class="empty">Učitavanje…</p>
+        } @else if (error()) {
+          <app-empty-state
+            icon="alert"
+            title="Pozivi trenutno nisu dostupni"
+            text="Nismo uspeli da učitamo hitne pozive. Proverite vezu i pokušajte ponovo."
+          >
+            <button type="button" class="ui-btn ui-btn--outline" (click)="load()">Pokušaj ponovo</button>
+          </app-empty-state>
         } @else if (paged().length === 0) {
-          <p class="empty">Nema otvorenih zahteva za izabrane filtere.</p>
+          <app-empty-state
+            icon="alert"
+            title="Trenutno nema otvorenih hitnih poziva"
+            text="Kad neko zatraži hitnu pomoć za ljubimca, poziv će se pojaviti ovde."
+          >
+            @if (speciesFilter() || typeFilter()) {
+              <button type="button" class="ui-btn ui-btn--outline" (click)="resetFilters()">Prikaži sve</button>
+            }
+          </app-empty-state>
         } @else {
           <div class="urgent-grid urgent-grid--full">
-            @for (u of paged(); track u.title + u.city) {
+            @for (u of paged(); track u.id) {
               <a
-                [routerLink]="u.id ? ['/urgentno', u.id] : ['/urgentno']"
+                [routerLink]="['/urgentno', u.id]"
                 class="urgent-card"
                 [class.urgent-card--featured]="u.featured"
                 [attr.data-type]="u.type"
@@ -225,13 +212,13 @@ const PAGE_SIZE = 9;
       <div class="container">
         <div class="help-strip help-strip--urgent">
           <div>
-            <h2>Imate hitnu situaciju?</h2>
-            <p>Postavite oglas za hitnu pomoć — naš tim verifikuje i objavi ga u roku od 30 minuta.</p>
+            <h2>Izgubili ste ili pronašli ljubimca?</h2>
+            <p>Prijavite ga odmah. Oglas se pojavljuje na tabli Izgubljeno i nađeno čim ga objavite.</p>
           </div>
           <div class="help-strip__actions">
-            <a routerLink="/moj-nalog" class="btn btn--ondark">
-              <i data-lucide="bell-plus"></i>
-              Prijavi hitno
+            <a routerLink="/prijavi" class="btn btn--ondark">
+              <i data-lucide="megaphone"></i>
+              Prijavi ljubimca
             </a>
           </div>
         </div>
@@ -573,24 +560,24 @@ const PAGE_SIZE = 9;
 })
 export class UrgentBoardComponent implements AfterViewInit {
   private svc = inject(UrgentService);
-  theme = inject(ThemeService);
 
-  private fetched = signal<UrgentCard[]>(FALLBACK);
+  private fetched = signal<UrgentCard[]>([]);
   loading = signal(true);
+  error = signal(false);
 
-  speciesFilter = signal<PetType>(this.theme.petType());
+  speciesFilter = signal<Species | undefined>(undefined);
   typeFilter = signal<UrgentType | undefined>(undefined);
   page = signal(1);
 
   readonly meta = TYPE_META;
   readonly typeOrder = TYPE_ORDER;
+  readonly speciesOptions: { label: string; value: Species | undefined }[] = [
+    { label: 'Svi', value: undefined },
+    { label: 'Psi', value: 'dog' },
+    { label: 'Mačke', value: 'cat' },
+  ];
 
   constructor() {
-    // Nav theme toggle mirrors into the species chip.
-    effect(() => {
-      const t = this.theme.petType();
-      if (this.speciesFilter() !== t) this.speciesFilter.set(t);
-    });
     // Refetch whenever species changes.
     effect(() => {
       this.speciesFilter();
@@ -657,9 +644,14 @@ export class UrgentBoardComponent implements AfterViewInit {
     return ` · prikazano ${start}–${end}`;
   });
 
-  setSpecies(s: PetType): void {
+  setSpecies(s: Species | undefined): void {
     this.speciesFilter.set(s);
-    this.theme.set(s);
+    this.page.set(1);
+  }
+
+  resetFilters(): void {
+    this.speciesFilter.set(undefined);
+    this.typeFilter.set(undefined);
     this.page.set(1);
   }
 
@@ -681,29 +673,27 @@ export class UrgentBoardComponent implements AfterViewInit {
     if (this.page() < this.totalPages()) this.goToPage(this.page() + 1);
   }
 
-  photoUrl(url: string): string {
-    return url.startsWith('http') ? url : `${environment.apiUrl}${url}`;
-  }
-
-  private load(): void {
+  load(): void {
     this.loading.set(true);
+    this.error.set(false);
     this.svc.list({ species: this.speciesFilter() }).subscribe({
       next: (rows) => {
         const cards = rows
           .filter(r => ALLOWED_TYPES.has(r.type))
-          .map(r => this.toCard(r));
-        this.fetched.set(cards.length ? cards : FALLBACK);
+          .map((r, i) => this.toCard(r, i));
+        this.fetched.set(cards);
         this.loading.set(false);
         this.page.set(1);
       },
       error: () => {
-        this.fetched.set(FALLBACK);
+        this.fetched.set([]);
+        this.error.set(true);
         this.loading.set(false);
       },
     });
   }
 
-  private toCard(r: UrgentRequest, index = 0): UrgentCard {
+  private toCard(r: UrgentRequest, index: number): UrgentCard {
     const m = TYPE_META[r.type];
     return {
       id: r.id,
@@ -711,22 +701,13 @@ export class UrgentBoardComponent implements AfterViewInit {
       badge: m.label,
       badgeIcon: m.icon,
       ctaLabel: m.ctaLabel,
-      time: this.relativeTime(r.created_at),
+      time: relativeTime(r.created_at),
       title: r.title,
       description: r.description,
       city: r.city,
       species: r.species,
       featured: index === 0,
+      photoUrl: resolvePhotoUrl(r.photos?.[0]?.url),
     };
-  }
-
-  private relativeTime(iso: string): string {
-    const diffMs = Date.now() - new Date(iso).getTime();
-    const hours = Math.round(diffMs / 3_600_000);
-    if (hours < 1) return 'Upravo';
-    if (hours < 24) return `Pre ${hours}h`;
-    const days = Math.round(hours / 24);
-    if (days === 1) return 'Juče';
-    return `Pre ${days} dana`;
   }
 }

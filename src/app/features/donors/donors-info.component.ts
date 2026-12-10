@@ -1,41 +1,6 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component } from '@angular/core';
 import { createIcons, icons } from 'lucide';
 import { RouterLink } from '@angular/router';
-import { ThemeService, PetType } from '../../core/services/theme.service';
-
-interface DonorCard {
-  name: string;
-  species: 'dog' | 'cat';
-  breed: string;
-  age: string;
-  weight: string;
-  bloodGroup: string;
-  city: string;
-  donations: string;
-  lastDonation: string;
-}
-
-const FALLBACK_DONORS: DonorCard[] = [
-  { name: 'Reks',  species: 'dog', breed: 'Labrador',         age: '5 god', weight: '32 kg', bloodGroup: 'DEA 1.1+', city: 'Beograd',    donations: '7×',  lastDonation: 'Pre 4 mes' },
-  { name: 'Bono',  species: 'dog', breed: 'Mešanac',          age: '4 god', weight: '28 kg', bloodGroup: 'DEA 1.1−', city: 'Beograd',    donations: '4×',  lastDonation: 'Pre 2 mes' },
-  { name: 'Maks',  species: 'dog', breed: 'Nemački ovčar',    age: '6 god', weight: '38 kg', bloodGroup: 'DEA 1.1+', city: 'Novi Sad',   donations: '12×', lastDonation: 'Pre 6 mes' },
-  { name: 'Tara',  species: 'dog', breed: 'Zlatni retriver',  age: '3 god', weight: '30 kg', bloodGroup: 'DEA 1.1−', city: 'Niš',        donations: '3×',  lastDonation: 'Pre 5 mes' },
-  { name: 'Bela',  species: 'dog', breed: 'Mešanac',          age: '5 god', weight: '26 kg', bloodGroup: 'DEA 1.1+', city: 'Kragujevac', donations: '6×',  lastDonation: 'Pre 3 mes' },
-  { name: 'Zara',  species: 'dog', breed: 'Boksir',           age: '4 god', weight: '31 kg', bloodGroup: 'DEA 1.1−', city: 'Subotica',   donations: '5×',  lastDonation: 'Pre 7 mes' },
-  { name: 'Argo',  species: 'dog', breed: 'Belgijski ovčar',  age: '6 god', weight: '35 kg', bloodGroup: 'DEA 1.1+', city: 'Beograd',    donations: '9×',  lastDonation: 'Pre 4 mes' },
-  { name: 'Luna',  species: 'dog', breed: 'Mešanac',          age: '4 god', weight: '27 kg', bloodGroup: 'DEA 1.1−', city: 'Pančevo',    donations: '2×',  lastDonation: 'Pre 8 mes' },
-  { name: 'Nera',  species: 'dog', breed: 'Rotvajler',        age: '5 god', weight: '34 kg', bloodGroup: 'DEA 1.1+', city: 'Niš',        donations: '8×',  lastDonation: 'Pre 5 mes' },
-];
-
-const CITY_FILTERS = [
-  { name: 'Svi gradovi', value: undefined as string | undefined, count: 0 },
-  { name: 'Beograd',     value: 'Beograd',     count: 87 },
-  { name: 'Novi Sad',    value: 'Novi Sad',    count: 54 },
-  { name: 'Niš',         value: 'Niš',         count: 38 },
-  { name: 'Kragujevac',  value: 'Kragujevac',  count: 29 },
-];
-
-const PAGE_SIZE = 8;
 
 @Component({
   selector: 'app-donors-info',
@@ -51,24 +16,18 @@ const PAGE_SIZE = 8;
               <i data-lucide="droplets" class="icon--sm"></i>
               Donori krvi
             </span>
-            <h1>{{ theme.petType() === 'cat' ? 'Vaša mačka može da spasi život.' : 'Vaš pas može da spasi život.' }}</h1>
+            <h1>Vaš pas ili mačka može da spasi život.</h1>
             <p>
-              Jedna donacija krvi može spasiti do tri života. Šapko vodi prvi otvoreni
-              registar donora u Srbiji — direktna veza između veterinara i ljudi spremnih da pomognu.
+              Šapko vodi registar pasa i mačaka donora krvi. Kad je krv hitno potrebna,
+              veterinari mogu brzo da pronađu odgovarajućeg donora u vašem gradu.
             </p>
             <div class="donor-hero__actions">
-              <a routerLink="/moj-nalog" class="btn btn--ondark btn--lg">
+              <a href="#postani" class="btn btn--ondark btn--lg">
                 <i data-lucide="heart"></i>
-                Postani donor
+                Ko može da bude donor?
               </a>
-              <a href="#registar" class="btn btn--outline-light btn--lg">Pogledaj registar</a>
+              <a routerLink="/urgentno" class="btn btn--outline-light btn--lg">Trenutni hitni pozivi</a>
             </div>
-          </div>
-          <div class="donor-hero__stats">
-            <div class="dh-stat"><span class="dh-stat__num">312</span><span class="dh-stat__label">aktivnih donora</span></div>
-            <div class="dh-stat"><span class="dh-stat__num">14</span><span class="dh-stat__label">gradova</span></div>
-            <div class="dh-stat"><span class="dh-stat__num">487</span><span class="dh-stat__label">spasenih života</span></div>
-            <div class="dh-stat"><span class="dh-stat__num">3h</span><span class="dh-stat__label">prosečan odziv</span></div>
           </div>
         </div>
       </div>
@@ -80,41 +39,34 @@ const PAGE_SIZE = 8;
         <div class="section-head">
           <div>
             <span class="tag">Kriterijumi</span>
-            <h2>{{ theme.petType() === 'cat' ? 'Da li vaša mačka može biti donor?' : 'Da li vaš pas može biti donor?' }}</h2>
+            <h2>Da li vaš ljubimac može biti donor?</h2>
           </div>
           <p>
-            {{ theme.petType() === 'cat'
-              ? 'Donor mora biti zdrava, isključivo kućna mačka, redovno vakcinisana i bez FeLV/FIV.'
-              : 'Donor mora biti zdrav, redovno vakcinisan i bez hroničnih bolesti. Većina pasa srednje i velike rase ispunjava uslove.' }}
+            Donor mora biti zdrav, redovno vakcinisan i bez hroničnih bolesti.
+            Konačnu procenu uvek daje veterinar pre donacije.
           </p>
         </div>
 
         <div class="criteria-grid">
           <div class="criterion">
             <div class="criterion__icon"><i data-lucide="weight"></i></div>
-            <h3>{{ theme.petType() === 'cat' ? 'Težina preko 4 kg' : 'Masa preko 25 kg' }}</h3>
-            <p>{{ theme.petType() === 'cat'
-              ? 'Mačka mora imati dovoljno težine da donacija bude bezbedna.'
-              : 'Velike rase mogu da daju veći volumen krvi bez rizika po sopstveno zdravlje.' }}</p>
+            <h3>Dovoljna težina</h3>
+            <p>Psi preko 25 kg, mačke preko 4 kg, da donacija bude bezbedna za donora.</p>
           </div>
           <div class="criterion">
             <div class="criterion__icon"><i data-lucide="cake"></i></div>
             <h3>Uzrast 1–8 godina</h3>
-            <p>{{ theme.petType() === 'cat'
-              ? 'Mlade i zrele mačke imaju najbolji oporavak posle donacije.'
-              : 'Mladi i zreli psi imaju najbolji oporavak posle donacije.' }}</p>
+            <p>Mladi i zreli ljubimci imaju najbolji oporavak posle donacije.</p>
           </div>
           <div class="criterion">
             <div class="criterion__icon"><i data-lucide="shield-check"></i></div>
             <h3>Zdrav i vakcinisan</h3>
-            <p>{{ theme.petType() === 'cat'
-              ? 'Bez hroničnih bolesti, bez FeLV/FIV, sve vakcine ažurne.'
-              : 'Bez hroničnih bolesti, bez aktivnih infekcija, sve vakcine ažurne.' }}</p>
+            <p>Bez hroničnih bolesti i aktivnih infekcija, sve vakcine ažurne. Mačke bez FeLV/FIV.</p>
           </div>
           <div class="criterion">
             <div class="criterion__icon"><i data-lucide="smile"></i></div>
             <h3>Smiren temperament</h3>
-            <p>Donacija traje 15–20 minuta. {{ theme.petType() === 'cat' ? 'Mačka' : 'Pas' }} mora moći mirno da leži tokom procedure.</p>
+            <p>Ljubimac mora moći mirno da leži dok traje donacija.</p>
           </div>
         </div>
 
@@ -122,146 +74,27 @@ const PAGE_SIZE = 8;
           <article class="step">
             <span class="step__num">01</span>
             <div class="step__icon"><i data-lucide="user-plus"></i></div>
-            <h3>{{ theme.petType() === 'cat' ? 'Registrujte mačku' : 'Registrujte psa' }}</h3>
-            <p>Popunite kratak profil — krvna grupa, težina, vakcinacije, preferirana klinika.</p>
+            <h3>Prijavite ljubimca</h3>
+            <p>Kratak profil: vrsta, težina, krvna grupa ako je znate i grad.</p>
           </article>
           <article class="step">
             <span class="step__num">02</span>
-            <div class="step__icon"><i data-lucide="bell"></i></div>
+            <div class="step__icon"><i data-lucide="mail"></i></div>
             <h3>Primite poziv</h3>
-            <p>Kada je donor potreban u vašem gradu, javljamo vam SMS-om i emailom.</p>
+            <p>Kad neko objavi hitnu potrebu za krvlju koja odgovara vašem ljubimcu, šaljemo vam email.</p>
           </article>
           <article class="step">
             <span class="step__num">03</span>
             <div class="step__icon"><i data-lucide="heart-handshake"></i></div>
-            <h3>Donirajte krv</h3>
-            <p>Procedura je bezbolna i traje 15–20 min. Vaš {{ theme.petType() === 'cat' ? 'ljubimac' : 'pas' }} dobija besplatan pregled.</p>
+            <h3>Vi odlučujete</h3>
+            <p>Ako možete da pomognete, javite se veterinaru ili vlasniku. Ako ne možete, ne morate ništa da radite.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- ===================== REGISTRY ===================== -->
-    <section class="block block--tight-top registry-section" id="registar">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="tag">Otvoreni registar</span>
-            <h2>{{ donors().length }} donora u 14 gradova.</h2>
-          </div>
-          <p>Pretražite registar po gradu i krvnoj grupi. Kontakt informacije su zaštićene — pošaljite upit i vlasnik se javlja vama.</p>
-        </div>
-
-        <div class="species-chips" role="group" aria-label="Filter po vrsti">
-          <button
-            class="filter-chip"
-            [class.is-active]="!speciesFilter()"
-            (click)="setSpecies(undefined)"
-          >Sve vrste</button>
-          <button
-            class="filter-chip"
-            [class.is-active]="speciesFilter() === 'dog'"
-            (click)="setSpecies('dog')"
-          >
-            <i data-lucide="dog"></i> Psi
-          </button>
-          <button class="filter-chip is-disabled" disabled>
-            <i data-lucide="cat"></i> Mačke <span class="filter-chip__count">uskoro</span>
-          </button>
-        </div>
-
-        <div class="registry-toolbar">
-          @for (c of cities; track c.name) {
-            <button
-              class="filter-chip"
-              [class.is-active]="cityFilter() === c.value"
-              (click)="setCity(c.value)"
-            >
-              {{ c.name }}
-              @if (c.count > 0) {
-                <span class="filter-chip__count">{{ c.count }}</span>
-              }
-            </button>
-          }
-          <span class="toolbar__divider"></span>
-          <button class="filter-chip filter-chip--select" disabled>
-            Krvna grupa: bilo koja <i data-lucide="chevron-down"></i>
-          </button>
-          <button class="filter-chip filter-chip--select" disabled>
-            Veličina: bilo koja <i data-lucide="chevron-down"></i>
-          </button>
-        </div>
-
-        @if (paged().length === 0) {
-          <p class="empty">Nema donora za izabrane filtere.</p>
-        } @else {
-          <div class="donor-grid">
-            @for (d of paged(); track d.name + d.city) {
-              <article class="donor-card">
-                <div class="donor-card__head">
-                  <div class="donor-card__avatar"><i [attr.data-lucide]="d.species"></i></div>
-                  <div class="donor-card__id">
-                    <h3>{{ d.name }}</h3>
-                    <p>{{ d.breed }} · {{ d.age }} · {{ d.weight }}</p>
-                  </div>
-                  <span class="donor-card__blood">{{ d.bloodGroup }}</span>
-                </div>
-                <dl class="donor-card__facts">
-                  <div><dt>Grad</dt><dd>{{ d.city }}</dd></div>
-                  <div><dt>Donacija</dt><dd>{{ d.donations }}</dd></div>
-                  <div><dt>Poslednja</dt><dd>{{ d.lastDonation }}</dd></div>
-                </dl>
-                <div class="donor-card__foot">
-                  <span class="donor-card__verified">
-                    <i data-lucide="badge-check" class="icon--sm"></i> Verifikovan
-                  </span>
-                  <a routerLink="/moj-nalog" class="donor-card__cta">
-                    Pošalji upit <i data-lucide="arrow-right" class="icon--sm"></i>
-                  </a>
-                </div>
-              </article>
-            }
-          </div>
-
-          @if (totalPages() > 1) {
-            <nav class="pagination" aria-label="Stranice">
-              <button
-                class="page-btn"
-                [class.is-disabled]="page() === 1"
-                [disabled]="page() === 1"
-                (click)="prevPage()"
-              >
-                <i data-lucide="arrow-left" class="icon--sm"></i> Prethodna
-              </button>
-              <div class="page-numbers">
-                @for (n of pageNumbers(); track $index) {
-                  @if (n === '…') {
-                    <span class="page-ellipsis">…</span>
-                  } @else {
-                    <button
-                      class="page-num"
-                      [class.is-active]="n === page()"
-                      (click)="goToPage(+n)"
-                    >{{ n }}</button>
-                  }
-                }
-              </div>
-              <button
-                class="page-btn"
-                [class.is-disabled]="page() === totalPages()"
-                [disabled]="page() === totalPages()"
-                (click)="nextPage()"
-              >
-                Sledeća <i data-lucide="arrow-right" class="icon--sm"></i>
-              </button>
-            </nav>
-          }
-        }
-      </div>
-    </section>
-
     <!-- ===================== FAQ ===================== -->
-    <section class="block">
+    <section class="block block--tight-top">
       <div class="container">
         <div class="section-head">
           <div>
@@ -284,14 +117,13 @@ const PAGE_SIZE = 8;
     <section class="block block--tight-top">
       <div class="container">
         <div class="join">
-          <h2>Pridružite se registru za 5 minuta.</h2>
-          <p>Profil donora je besplatan i možete odjaviti se u svakom trenutku. Naš tim verifikuje podatke u roku od 24 sata.</p>
+          <h2>Prijava donora uskoro na Šapku.</h2>
+          <p>Profil donora će biti besplatan i moći ćete da ga obrišete kad god želite. Do tada, pratite hitne pozive za krv.</p>
           <div class="join-actions">
-            <a routerLink="/moj-nalog" class="btn btn--lg">
-              <i data-lucide="heart"></i>
-              {{ theme.petType() === 'cat' ? 'Registruj mačku kao donora' : 'Registruj psa kao donora' }}
+            <a routerLink="/urgentno" class="btn btn--lg">
+              <i data-lucide="droplets"></i>
+              Trenutni hitni pozivi
             </a>
-            <a routerLink="/urgentno" class="btn btn--ghost btn--lg">Trenutni hitni pozivi</a>
           </div>
         </div>
       </div>
@@ -748,98 +580,30 @@ const PAGE_SIZE = 8;
   `],
 })
 export class DonorsInfoComponent implements AfterViewInit {
-  theme = inject(ThemeService);
-
-  donors = signal<DonorCard[]>(FALLBACK_DONORS);
-
-  speciesFilter = signal<PetType | undefined>(undefined);
-  cityFilter = signal<string | undefined>(undefined);
-  page = signal(1);
-
-  readonly cities = CITY_FILTERS;
   readonly faqs = [
     {
-      question: 'Da li donacija boli mog psa?',
-      answer: 'Procedura je manje invazivna od običnog vađenja krvi. Većina pasa miruje tokom 15-minutne donacije. Veterinarski tim je obučen da prepozna stres i prekine ako je potrebno.',
+      question: 'Da li donacija boli mog ljubimca?',
+      answer: 'Procedura je slična običnom vađenju krvi i traje kratko. Veterinar prati ljubimca sve vreme i prekida ako primeti stres.',
     },
     {
-      question: 'Koliko često pas može da donira?',
-      answer: 'Maksimalno 4 puta godišnje, sa razmakom od bar 8 nedelja između donacija. Šapko automatski vodi računa o kalendaru i ne šalje vam pozive ranije.',
-    },
-    {
-      question: 'Šta dobija moj pas zauzvrat?',
-      answer: 'Besplatan kompletan pregled (KKS, biohemija) pri svakoj donaciji, prioritet za hitne slučajeve, i članstvo u zajednici donora — sa popustima kod partnerskih veterinara.',
+      question: 'Koliko često ljubimac može da donira?',
+      answer: 'Najviše nekoliko puta godišnje, sa razmakom od bar 8 nedelja između donacija. Tačan razmak preporučuje veterinar.',
     },
     {
       question: 'Mogu li da odbijem konkretan poziv?',
-      answer: 'Naravno. Kada vam stigne SMS o potrebi, slobodno odbijte iz bilo kog razloga — bolesti, putovanja, raspoloženja psa. Bez objašnjenja, bez pritiska.',
+      answer: 'Naravno. Poziv vas ni na šta ne obavezuje. Možete ga ignorisati iz bilo kog razloga, bez objašnjenja.',
     },
     {
       question: 'Da li je moj kontakt javan?',
-      answer: 'Ne. U registru je vidljivo samo ime psa, krvna grupa, grad i datum poslednje donacije. Veterinari i vlasnici šalju upit kroz Šapko, mi prosleđujemo, i vi odlučujete da li želite da podelite kontakt.',
+      answer: 'Ne. Registar donora nije javan. Vide ga samo verifikovani veterinari, kako bi mogli da vas kontaktiraju kad je krv potrebna.',
+    },
+    {
+      question: 'Šta ako ne znam krvnu grupu ljubimca?',
+      answer: 'Nije problem. Ljubimca možete prijaviti i bez krvne grupe, a veterinar je može odrediti pre donacije.',
     },
   ];
 
-  constructor() {
-    effect(() => {
-      this.paged();
-      setTimeout(() => createIcons({ icons }), 0);
-    });
-  }
-
   ngAfterViewInit(): void {
     setTimeout(() => createIcons({ icons }), 0);
-  }
-
-  filtered = computed(() => {
-    let list = this.donors();
-    const sp = this.speciesFilter();
-    if (sp) list = list.filter(d => d.species === sp);
-    const city = this.cityFilter();
-    if (city) list = list.filter(d => d.city === city);
-    return list;
-  });
-
-  totalPages = computed(() => Math.max(1, Math.ceil(this.filtered().length / PAGE_SIZE)));
-
-  paged = computed(() => {
-    const start = (this.page() - 1) * PAGE_SIZE;
-    return this.filtered().slice(start, start + PAGE_SIZE);
-  });
-
-  pageNumbers = computed<(number | '…')[]>(() => {
-    const total = this.totalPages();
-    const current = this.page();
-    if (total <= 6) return Array.from({ length: total }, (_, i) => i + 1);
-    const out: (number | '…')[] = [1];
-    if (current > 3) out.push('…');
-    const start = Math.max(2, current - 1);
-    const end = Math.min(total - 1, current + 1);
-    for (let i = start; i <= end; i++) out.push(i);
-    if (current < total - 2) out.push('…');
-    out.push(total);
-    return out;
-  });
-
-  setSpecies(s: PetType | undefined): void {
-    this.speciesFilter.set(s);
-    this.page.set(1);
-  }
-
-  setCity(c: string | undefined): void {
-    this.cityFilter.set(c);
-    this.page.set(1);
-  }
-
-  goToPage(n: number): void {
-    this.page.set(n);
-  }
-
-  prevPage(): void {
-    if (this.page() > 1) this.goToPage(this.page() - 1);
-  }
-
-  nextPage(): void {
-    if (this.page() < this.totalPages()) this.goToPage(this.page() + 1);
   }
 }

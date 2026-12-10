@@ -11,11 +11,11 @@ import { RouterLink } from '@angular/router';
       <div class="container">
         <span class="eyebrow">
           <i data-lucide="plus-circle" class="icon--sm"></i>
-          Prijavi
+          Novi oglas
         </span>
-        <h1>Postavi oglas za udomljavanje</h1>
+        <h1>Šta želite da objavite?</h1>
         <p class="lead">
-          Imate životinju koja traži dom — vašu, iz azila, ili pronađenu pa zbrinutu.
+          Izaberite vrstu oglasa. Objava traje par minuta i oglas je odmah vidljiv.
         </p>
       </div>
     </section>
@@ -23,25 +23,24 @@ import { RouterLink } from '@angular/router';
     <section class="block">
       <div class="container">
         <div class="hub-grid">
-          <a routerLink="/prijavi/udomi" class="hub-card hub-card--adopt">
-            <div class="hub-card__icon"><i data-lucide="heart"></i></div>
-            <h3>Udomljavanje</h3>
-            <p>Imate životinju koja traži dom — vašu, iz azila, ili pronađenu pa zbrinutu.</p>
-            <span class="hub-card__cta">Postavi oglas <i data-lucide="arrow-right" class="icon--sm"></i></span>
+          <a routerLink="/prijavi/izgubljen" class="hub-card hub-card--lost">
+            <div class="hub-card__icon"><i data-lucide="search"></i></div>
+            <h3>Izgubio sam ljubimca</h3>
+            <p>Opišite ljubimca i označite na mapi gde je poslednji put viđen.</p>
+            <span class="hub-card__cta">Prijavi izgubljenog <i data-lucide="arrow-right" class="icon--sm"></i></span>
+          </a>
+          <a routerLink="/prijavi/pronadjen" class="hub-card hub-card--found">
+            <div class="hub-card__icon"><i data-lucide="paw-print"></i></div>
+            <h3>Pronašao sam ljubimca</h3>
+            <p>Prijavite psa ili mačku koje ste našli, da bi vlasnik mogao da ih pronađe.</p>
+            <span class="hub-card__cta">Prijavi pronađenog <i data-lucide="arrow-right" class="icon--sm"></i></span>
           </a>
         </div>
 
         <div class="hub-aside">
           <i data-lucide="info"></i>
           <div>
-            <p>
-              Za hitne situacije (krv, lečenje, hrana), idite na
-              <a routerLink="/urgentno">tablu hitnih</a> i koristite formu tamo.
-            </p>
-            <p>
-              Tražite/pronašli ste ljubimca? Idite na
-              <a routerLink="/izgubljeno-nadjeno">Izgubljeno &amp; Nađeno</a>.
-            </p>
+            <p>Objavljivanje oglasa za udomljavanje i za hitnu pomoć (krv, lečenje, hrana) još nije dostupno.</p>
           </div>
         </div>
       </div>
@@ -82,9 +81,9 @@ import { RouterLink } from '@angular/router';
 
     .hub-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1.25rem;
-      max-width: 520px;
+      max-width: 820px;
       margin: 0 auto;
     }
     .hub-card {
@@ -135,7 +134,7 @@ import { RouterLink } from '@angular/router';
 
     .hub-aside {
       margin: 2.5rem auto 0;
-      max-width: 520px;
+      max-width: 820px;
       display: flex; align-items: flex-start; gap: 0.7rem;
       padding: 1rem 1.25rem;
       background: var(--bg-card);

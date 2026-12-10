@@ -48,7 +48,7 @@ interface TrustItem {
             <span class="tag">Tri koraka</span>
             <h2>Od pretrage do dobrog dela.</h2>
           </div>
-          <p>Svaka akcija na Šapku — bilo da tražite ljubimca, dom ili donaciju krvi — prolazi kroz ova tri koraka.</p>
+          <p>Bilo da tražite ljubimca, dom ili pomoć, sve počinje istim koracima.</p>
         </div>
 
         <div class="steps-list">
@@ -84,7 +84,7 @@ interface TrustItem {
             <span class="tag">Zašto Šapko?</span>
             <h2>Sigurno i otvoreno.</h2>
           </div>
-          <p>Svaka funkcija je dizajnirana da štiti i ljude i životinje — bez kompromisa po pitanju privatnosti i poverenja.</p>
+          <p>Šapko je napravljen da štiti i ljude i životinje.</p>
         </div>
 
         <div class="trust-grid">
@@ -104,7 +104,7 @@ interface TrustItem {
       <div class="container">
         <div class="join">
           <h2>Spremni da krenete?</h2>
-          <p>Registracija je besplatna. Postavite oglas, javite se na hitan poziv ili samo budite u toku — vaš dom za životinje koje ga još uvek nemaju.</p>
+          <p>Registracija je besplatna. Postavite oglas, javite se na hitan poziv ili samo pratite oglase u svom gradu.</p>
           <div class="join-actions">
             <a routerLink="/registracija" class="btn btn--lg">
               <i data-lucide="user-plus"></i>
@@ -352,36 +352,34 @@ export class HowItWorksComponent implements AfterViewInit {
       num: '01',
       icon: 'search',
       title: 'Pretražite',
-      body: 'Pregledajte oglase za udomljavanje, hitne pozive i registar donora po vrsti, gradu i potrebi. Svaki oglas sadrži sve informacije koje su vam potrebne pre nego što napravite prvi korak — bez registracije, bez naknade.',
+      body: 'Pregledajte oglase za udomljavanje, izgubljene i pronađene ljubimce i hitne pozive za pomoć. Oglase može da vidi svako, bez registracije i bez naknade.',
       bullets: [
-        'Filtriranje po vrsti, uzrastu i gradu',
-        'Detaljan profil svakog ljubimca',
-        'Hitni slučajevi izdvojeni vizuelno',
-        'Otvoreni registar donora krvi',
+        'Filtriranje po vrsti: psi i mačke',
+        'Izgubljeni i pronađeni ljubimci po gradovima',
+        'Moguća poklapanja između izgubljenih i pronađenih',
+        'Hitni pozivi na jednom mestu',
       ],
     },
     {
       num: '02',
       icon: 'message-circle',
       title: 'Povežite se',
-      body: 'Pošaljite poruku objavljivaču direktno preko platforme. Vaš lični kontakt ostaje zaštićen sve dok vi sami ne odlučite da ga podelite. Većina objavljivača odgovara u roku od 24 sata.',
+      body: 'Javite se autoru oglasa i dogovorite se direktno. Šapko ne posreduje u dogovoru i ništa ne naplaćuje.',
       bullets: [
-        'Šifrovani razgovori unutar platforme',
-        'Vaš telefon i email ostaju privatni',
-        'Notifikacije za nove poruke',
-        'Mogućnost arhiviranja razgovora',
+        'Direktan dogovor, bez posrednika',
+        'Upoznajte ljubimca uživo pre odluke',
+        'Za izgubljene ljubimce: potvrdite poklapanje na stranici oglasa',
       ],
     },
     {
       num: '03',
       icon: 'heart',
       title: 'Pomozite',
-      body: 'Udomite ljubimca, donirajte krv vašeg psa, podelite oglas dalje ili samo budite u toku. Svaki gest pravi razliku — Šapko ne uzima proviziju i ne naplaćuje korisnicima ništa.',
+      body: 'Udomite ljubimca, pomozite izgubljenom da se vrati kući ili se javite na hitan poziv. Svaki gest pravi razliku.',
       bullets: [
-        'Bez provizije, bez skrivenih troškova',
-        'Praćenje statusa udomljavanja',
-        'Verifikacija od strane veterinara',
-        'Zajednica koja deli iskustva',
+        'Bez provizije i skrivenih troškova',
+        'Podelite oglas dalje',
+        'Pomozite i bez udomljavanja: hrana, prevoz, krv',
       ],
     },
   ];
@@ -389,18 +387,18 @@ export class HowItWorksComponent implements AfterViewInit {
   readonly trust: TrustItem[] = [
     {
       icon: 'badge-check',
-      title: 'Verifikacija oglasa',
-      body: 'Svi oglasi za udomljavanje i hitnu pomoć prolaze ručnu proveru pre objavljivanja. Naš tim verifikuje fotografije, kontakt podatke i vlasništvo nad ljubimcem.',
+      title: 'Besplatno za sve',
+      body: 'Šapko ne uzima proviziju i nema plaćenih oglasa. Objavljivanje i pregledanje oglasa je besplatno.',
     },
     {
       icon: 'shield',
       title: 'Zaštita privatnosti',
-      body: 'Vaši kontakt podaci nikad nisu javno vidljivi. U registru donora prikazujemo samo osnovne informacije — ime, krvnu grupu i grad. Sve poruke idu kroz Šapko.',
+      body: 'Kod izgubljenih i pronađenih ljubimaca prikazujemo samo grad, ne tačnu lokaciju. Registar donora krvi nije javan.',
     },
     {
       icon: 'eye',
       title: 'Transparentnost',
-      body: 'Šapko je otvorena platforma — bez algoritma koji bira šta vam prikazujemo, bez plaćenih oglasa, bez provizije. Pun pregled u svakom trenutku.',
+      body: 'Oglasi se prikazuju po redu objavljivanja, najnoviji prvi. Niko ne može da plati da bi njegov oglas bio istaknut.',
     },
   ];
 

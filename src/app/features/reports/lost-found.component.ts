@@ -1,17 +1,17 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { LowerCasePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UrgentService } from '../../core/services/urgent.service';
-import { ThemeService, PetType } from '../../core/services/theme.service';
 import { MatchSuggestion, Species, UrgentRequest, UrgentStatus, UrgentType } from '../../core/models/api.models';
-import { environment } from '../../../environments/environment';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
+import { IconComponent } from '../../shared/icon.component';
+import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 type Tab = 'lost' | 'found' | 'reunited';
 
 interface ReportCard {
-  id?: string;
+  id: string;
   name: string;
   species: 'dog' | 'cat';
   city: string;
@@ -21,14 +21,13 @@ interface ReportCard {
   tags: string[];
   tab: Tab;
   urgent?: boolean;
-  imageHint?: string;
   imageUrl?: string;
 }
 
 @Component({
   selector: 'app-lost-found',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink, LowerCasePipe],
+  imports: [RouterLink, EmptyStateComponent, IconComponent],
   template: `
     <!-- ===================== PAGE HEADER ===================== -->
     <section class="page-header" data-screen-label="Header">
@@ -45,37 +44,24 @@ interface ReportCard {
             <h1>Pomozite ljubimcima da se <em>vrate kući</em>.</h1>
             <p class="lead">
               Otvoreni oglasi vlasnika koji traže svoje, i prolaznika koji su naišli na tuđe.
-              Šapko upoređuje lokaciju, vreme i opis — i šalje notifikaciju kad se nešto poklopi.
+              Šapko upoređuje lokaciju, vrstu i vreme i pokazuje moguća poklapanja.
             </p>
-            <!-- TODO: priključiti pravi "spojeni" feed iz API-ja -->
-            <div class="reunion-ticker" aria-live="polite">
-              <span class="reunion-ticker__pulse"></span>
-              Pre <b>14 min</b> · <b>Mrva</b> spojena sa vlasnicom
-              <span class="reunion-ticker__sep"></span>
-              <b>Vračar, Beograd</b>
-            </div>
           </div>
           <div class="ph-stats">
             <div class="ph-stat ph-stat--lost">
               <span class="ph-stat__label"><i class="ph ph-magnifying-glass"></i> Izgubljeni</span>
-              <!-- TODO: zameni hard-koded brojeve agregat-endpoint-om -->
               <span class="ph-stat__num">{{ lostCount() }}</span>
-              <span class="ph-stat__delta">+7 u poslednja 24h</span>
+              <span class="ph-stat__delta">otvorenih oglasa</span>
             </div>
             <div class="ph-stat ph-stat--found">
               <span class="ph-stat__label"><i class="ph ph-map-pin"></i> Pronađeni</span>
               <span class="ph-stat__num">{{ foundCount() }}</span>
-              <span class="ph-stat__delta">+11 u poslednja 24h</span>
+              <span class="ph-stat__delta">otvorenih oglasa</span>
             </div>
             <div class="ph-stat">
               <span class="ph-stat__label"><i class="ph ph-heart-straight"></i> Spojeni</span>
               <span class="ph-stat__num">{{ reunitedCount() }}</span>
-              <span class="ph-stat__delta">u poslednjih 30 dana</span>
-            </div>
-            <div class="ph-stat">
-              <span class="ph-stat__label"><i class="ph ph-clock-clockwise"></i> Prosečno vreme</span>
-              <span class="ph-stat__num">2.1d</span>
-              <span class="ph-stat__delta">do prvog poklapanja</span>
+              <span class="ph-stat__delta">vraćeno kući</span>
             </div>
           </div>
         </div>
@@ -86,7 +72,7 @@ interface ReportCard {
             <div class="qa-card__body">
               <div class="qa-card__kicker">Izgubili ste ljubimca?</div>
               <div class="qa-card__title">Postavite oglas za nestalog</div>
-              <p class="qa-card__desc">Prosečno 1 minut. Notifikacije idu odmah ka prolaznicima u radijusu od 2 km.</p>
+              <p class="qa-card__desc">Traje par minuta. Oglas je odmah vidljiv svima na Šapku.</p>
             </div>
             <div class="qa-card__arrow"><i class="ph ph-arrow-right"></i></div>
           </a>
@@ -133,84 +119,24 @@ interface ReportCard {
               <span class="seg-btn__count">{{ reunitedCount() }}</span>
             </button>
           </div>
-          <div class="seg-meta">
-            <a routerLink="/nalog/notifikacije"><i class="ph ph-bell"></i> Pretplati se na region</a>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TOOLBAR (filteri su za sada static placeholder) ===================== -->
+    <!-- ===================== TOOLBAR ===================== -->
     <section class="toolbar-bar">
       <div class="container">
         <div class="toolbar">
-          <div class="toolbar__filters">
-            <button class="filter-chip"
-                    [class.is-active]="species() === 'dog'"
-                    (click)="setSpecies('dog')">
-              <i class="ph-fill ph-dog"></i> Psi
-            </button>
-            <button class="filter-chip"
-                    [class.is-active]="species() === 'cat'"
-                    (click)="setSpecies('cat')">
-              <i class="ph-fill ph-cat"></i> Mačke
-            </button>
-            <span class="toolbar__divider"></span>
-            <button class="filter-chip filter-chip--select">
-              <i class="ph ph-calendar-blank"></i> Poslednjih 7 dana <i class="ph ph-caret-down" style="font-size: 0.7rem;"></i>
-            </button>
-            <button class="filter-chip filter-chip--select">
-              <i class="ph ph-tag"></i> Sa okovratnikom <i class="ph ph-caret-down" style="font-size: 0.7rem;"></i>
-            </button>
+          <div class="toolbar__filters" role="group" aria-label="Vrsta životinje">
+            @for (opt of speciesOptions; track opt.label) {
+              <button
+                type="button"
+                class="ui-tab"
+                [attr.aria-pressed]="species() === opt.value"
+                (click)="setSpecies(opt.value)"
+              >{{ opt.label }}</button>
+            }
           </div>
-          <div class="toolbar__sort">
-            <span>Sortiraj:</span>
-            <button class="filter-chip filter-chip--select">
-              Najsvežiji <i class="ph ph-caret-down" style="font-size: 0.7rem;"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== MAP STRIP ===================== -->
-    <section class="map-strip">
-      <div class="container">
-        <div class="map-strip__head">
-          <div>
-            <div class="map-strip__title"><i class="ph-fill ph-map-trifold"></i> Mapa u realnom vremenu</div>
-            <p class="map-strip__sub">Beograd · pinovi pokazuju lokacije iz poslednjih 48h. Kliknite na pin za detalje.</p>
-          </div>
-          <div style="display:flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
-            <div class="map-legend">
-              <span class="map-legend__item map-legend__item--lost"><span class="map-legend__pin"></span> Izgubljen</span>
-              <span class="map-legend__item map-legend__item--found"><span class="map-legend__pin"></span> Pronađen</span>
-              <span class="map-legend__item map-legend__item--reunited"><span class="map-legend__pin"></span> Spojen</span>
-            </div>
-            <a routerLink="." class="map-cta"><i class="ph ph-arrows-out"></i> Otvori celu mapu</a>
-          </div>
-        </div>
-      </div>
-      <!-- TODO: zameniti sa MapPickerComponent u read-only modu ili leaflet markerom sa svim oglasima u trenutnoj regiji -->
-      <div class="map-canvas" role="img" aria-label="Mapa Beograda sa pinovima izgubljenih i pronađenih ljubimaca">
-        <span class="pin pin--lost" style="left: 22%; top: 30%;"></span>
-        <span class="pin pin--lost pin--lg" style="left: 38%; top: 42%;">
-          <span class="pin__halo" style="color: var(--lost);"></span>
-        </span>
-        <span class="pin pin--lost" style="left: 56%; top: 22%;"></span>
-        <span class="pin pin--lost" style="left: 70%; top: 56%;"></span>
-        <span class="pin pin--found" style="left: 28%; top: 60%;"></span>
-        <span class="pin pin--found" style="left: 50%; top: 70%;"></span>
-        <span class="pin pin--found" style="left: 64%; top: 38%;"></span>
-        <span class="pin pin--found" style="left: 80%; top: 28%;"></span>
-        <span class="pin pin--reunited" style="left: 44%; top: 78%;"></span>
-        <span class="pin pin--reunited" style="left: 76%; top: 70%;"></span>
-        <div class="map-callout" style="left: 41%; top: 14%;">
-          <div class="map-callout__row">
-            <span class="map-callout__name">Tisa, crni mačak</span>
-            <span class="map-callout__type map-callout__type--lost">Izgubljen</span>
-          </div>
-          <div class="map-callout__meta">Vračar · pre 6 sati · ima okovratnik</div>
         </div>
       </div>
     </section>
@@ -218,23 +144,50 @@ interface ReportCard {
     <!-- ===================== PETS GRID ===================== -->
     <section class="block block--tight-top">
       <div class="container">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 1.25rem; gap: 1rem; flex-wrap: wrap;">
-          <div style="font-size: 0.88rem; color: var(--text-muted);">
-            <strong style="color: var(--text);">{{ pets().length }}</strong>
-            {{ activeTabLabel() }} · prikazano {{ pets().length === 0 ? '0' : '1–' + pets().length }}
+        @if (!petsLoading() && !petsError() && pets().length > 0) {
+          <div style="margin-bottom: 1.25rem; font-size: 0.88rem; color: var(--text-muted);">
+            <strong style="color: var(--text);">{{ pets().length }}</strong> {{ activeTabLabel() }}
           </div>
-          <div style="display:flex; align-items:center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-faint);">
-            <i class="ph ph-info" style="font-size: 0.95rem;"></i>
-            Sva osetljiva polja (telefon, tačna adresa) prikazuju se tek kad se javite oglašivaču.
-          </div>
-        </div>
+        }
 
         @if (petsLoading()) {
           <p style="text-align:center; color: var(--text-muted); padding: 3rem 1rem;">Učitavanje…</p>
+        } @else if (petsError()) {
+          <app-empty-state
+            icon="alert"
+            title="Oglasi trenutno nisu dostupni"
+            text="Nismo uspeli da učitamo oglase. Proverite vezu i pokušajte ponovo."
+          >
+            <button type="button" class="ui-btn ui-btn--outline" (click)="loadPets()">Pokušaj ponovo</button>
+          </app-empty-state>
         } @else if (pets().length === 0) {
-          <p style="text-align:center; color: var(--text-muted); padding: 3rem 1rem;">
-            Nema oglasa za ovaj tip. Budite prvi koji prijavi.
-          </p>
+          @switch (activeTab()) {
+            @case ('lost') {
+              <app-empty-state
+                icon="search"
+                title="Nema prijavljenih izgubljenih ljubimaca"
+                text="Ako je vaš ljubimac nestao, objavite oglas što pre. Prvi sati su najvažniji."
+              >
+                <a routerLink="/prijavi/izgubljen" class="ui-btn ui-btn--primary">Prijavi izgubljenog</a>
+              </app-empty-state>
+            }
+            @case ('found') {
+              <app-empty-state
+                icon="paw"
+                title="Nema prijavljenih pronađenih ljubimaca"
+                text="Ako ste naišli na tuđeg psa ili mačku, prijavite ga da bi vlasnik mogao da ga pronađe."
+              >
+                <a routerLink="/prijavi/pronadjen" class="ui-btn ui-btn--primary">Prijavi pronađenog</a>
+              </app-empty-state>
+            }
+            @case ('reunited') {
+              <app-empty-state
+                icon="heart"
+                title="Još nema spojenih ljubimaca"
+                text="Kad se izgubljeni ljubimac vrati kući preko Šapka, pojaviće se ovde."
+              />
+            }
+          }
         } @else {
           @if (totalMatchCount() > 0 && activeTab() !== 'reunited') {
             <div class="match-banner" style="margin: 0 0 1.25rem;">
@@ -246,8 +199,8 @@ interface ReportCard {
             </div>
           }
           <div class="pets-grid">
-            @for (p of pets(); track p.id ?? p.name + p.city; let i = $index) {
-              <a [routerLink]="p.id ? ['/izgubljeno-nadjeno', p.id] : ['.']"
+            @for (p of pets(); track p.id) {
+              <a [routerLink]="['/izgubljeno-nadjeno', p.id]"
                  class="pet-card"
                  [class.pet-card--lost]="p.tab === 'lost'"
                  [class.pet-card--found]="p.tab === 'found'"
@@ -265,7 +218,7 @@ interface ReportCard {
                   @if (p.imageUrl) {
                     <img [src]="p.imageUrl" [alt]="p.name" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
                   } @else {
-                    <span class="pet-card__placeholder-text">[ {{ p.imageHint || (p.name | lowercase) + '.jpg' }} ]</span>
+                    <app-icon name="paw" [size]="36" />
                   }
                 </div>
                 <div class="pet-card__body">
@@ -311,104 +264,27 @@ interface ReportCard {
           <span class="eyebrow" style="margin-bottom: 0.7rem;"><i class="ph ph-path"></i> Kako spajamo</span>
           <h2 style="font-size: clamp(1.5rem, 2.6vw, 1.9rem); letter-spacing: -0.02em;">Tri koraka od oglasa do susreta.</h2>
           <p style="margin: 0.5rem auto 0; max-width: 560px; color: var(--text-muted); font-size: 0.95rem;">
-            Šapko ne čeka da neko slučajno naleti na oglas — algoritam radi u pozadini.
+            Šapko ne čeka da neko slučajno naleti na oglas: uz svaki oglas prikazuje moguća poklapanja.
           </p>
         </div>
         <div class="how-grid">
           <div class="step">
             <span class="step__num">01</span>
-            <div class="step__icon"><i class="ph-fill ph-bell-ringing"></i></div>
-            <h3>Postavite oglas za 1 minut</h3>
-            <p>Foto, lokacija na mapi, kratak opis. Bez registracije za samo gledanje — registracija samo za prijavu.</p>
+            <div class="step__icon"><i class="ph-fill ph-megaphone"></i></div>
+            <h3>Postavite oglas</h3>
+            <p>Fotografija, lokacija na mapi i kratak opis. Oglase može da vidi svako, a za objavu je potrebna registracija.</p>
           </div>
           <div class="step">
             <span class="step__num">02</span>
             <div class="step__icon"><i class="ph-fill ph-sparkle"></i></div>
-            <h3>Algoritam upoređuje</h3>
-            <p>Sistem proverava postojeće oglase u radijusu od 2 km i upoređuje vrstu, boju i obeležja.</p>
+            <h3>Šapko upoređuje</h3>
+            <p>Za izgubljenog ljubimca traži pronađene iste vrste do 5 km udaljenosti i iz poslednjih 14 dana, i obrnuto.</p>
           </div>
           <div class="step">
             <span class="step__num">03</span>
             <div class="step__icon"><i class="ph-fill ph-paw-print"></i></div>
-            <h3>Notifikacija ako se poklopi</h3>
-            <p>Oba vlasnika oglasa dobijaju obaveštenje. Kontakt postaje vidljiv tek kad obe strane pristanu.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== REUNIONS ===================== -->
-    <!-- TODO: priključiti stvarne "spojene" priče iz API-ja kad endpoint postoji -->
-    <section class="reunions" data-screen-label="Reunions">
-      <div class="reunions__head">
-        <span class="eyebrow">
-          <span class="eyebrow__dot" style="background: var(--found); box-shadow: 0 0 0 3px color-mix(in srgb, var(--found) 22%, transparent);"></span>
-          Spojeni ove nedelje
-        </span>
-        <h2>Vraćaju se kući.</h2>
-        <p>Ovih 7 dana — 47 spajanja. Ovde su tri priče koje smo dobili od vlasnika.</p>
-      </div>
-      <div class="reunions-grid">
-        <div class="reunion-card">
-          <div class="reunion-card__head">
-            <div class="reunion-card__avatar"><i class="ph-fill ph-dog"></i></div>
-            <div>
-              <div class="reunion-card__name">Žuća sa Marom</div>
-              <div class="reunion-card__meta">Beograd · 4 dana razdvojeni</div>
-            </div>
-          </div>
-          <p class="reunion-card__quote">
-            „Mislila sam da je gotovo. Komšija ga je našao u parku 1 km dalje, video je oglas i odmah se javio. Hvala vam.”
-          </p>
-          <div class="reunion-card__footer">
-            <span class="reunion-card__route">
-              <span class="tag-lost">Izgubljen</span>
-              <i class="ph ph-arrow-right"></i>
-              <span class="tag-found">Pronađen</span>
-            </span>
-            <span>14. maj 2026.</span>
-          </div>
-        </div>
-
-        <div class="reunion-card">
-          <div class="reunion-card__head">
-            <div class="reunion-card__avatar"><i class="ph-fill ph-cat"></i></div>
-            <div>
-              <div class="reunion-card__name">Tisa sa Markom</div>
-              <div class="reunion-card__meta">Vračar · isti dan</div>
-            </div>
-          </div>
-          <p class="reunion-card__quote">
-            „Šapko mi je poslao notifikaciju u 23h. Devojka iz susedne ulice je našla Tisu na drvetu, čekala da joj se javim.”
-          </p>
-          <div class="reunion-card__footer">
-            <span class="reunion-card__route">
-              <span class="tag-lost">Izgubljen</span>
-              <i class="ph ph-arrow-right"></i>
-              <span class="tag-found">Pronađen</span>
-            </span>
-            <span>12. maj 2026.</span>
-          </div>
-        </div>
-
-        <div class="reunion-card">
-          <div class="reunion-card__head">
-            <div class="reunion-card__avatar"><i class="ph-fill ph-dog"></i></div>
-            <div>
-              <div class="reunion-card__name">Buca sa Anom</div>
-              <div class="reunion-card__meta">Niš · 11 dana razdvojeni</div>
-            </div>
-          </div>
-          <p class="reunion-card__quote">
-            „Veterinar je sken-irao čip i sistem ga je povezao sa mojim oglasom. Verovala sam da ga više neću videti.”
-          </p>
-          <div class="reunion-card__footer">
-            <span class="reunion-card__route">
-              <span class="tag-lost">Izgubljen</span>
-              <i class="ph ph-arrow-right"></i>
-              <span class="tag-found">Pronađen</span>
-            </span>
-            <span>9. maj 2026.</span>
+            <h3>Potvrdite poklapanje</h3>
+            <p>Moguća poklapanja vidite na stranici oglasa. Kad autor potvrdi da je to taj ljubimac, oba oglasa se zatvaraju.</p>
           </div>
         </div>
       </div>
@@ -426,10 +302,10 @@ interface ReportCard {
           <div class="tip-list tip-list--lost">
             <h3><i class="ph-fill ph-magnifying-glass"></i> Ako vam je nestao ljubimac</h3>
             <ol>
-              <li><strong>Postavite oglas u prvih sat vremena.</strong> <span>90% spajanja se dešava u prva 3 dana.</span></li>
-              <li><strong>Proverite najbliže veterinarske stanice.</strong> <span>Dobre šanse da je neko već doneo životinju.</span></li>
-              <li><strong>Hodajte po okolini noću.</strong> <span>Mačke se često vrate u radijus od 500m, ali se kriju.</span></li>
-              <li><strong>Ne brišite oglas brzo.</strong> <span>Ostavite ga aktivnim 2 nedelje — Šapko nastavlja da upoređuje.</span></li>
+              <li><strong>Postavite oglas što pre.</strong> <span>Prvi sati i dani su najvažniji za pronalazak.</span></li>
+              <li><strong>Proverite najbliže veterinarske stanice.</strong> <span>Neko je možda već doneo životinju.</span></li>
+              <li><strong>Hodajte po okolini noću.</strong> <span>Mačke se često kriju blizu kuće.</span></li>
+              <li><strong>Ne zatvarajte oglas prerano.</strong> <span>Šapko upoređuje oglase iz poslednjih 14 dana.</span></li>
             </ol>
           </div>
           <div class="tip-list tip-list--found">
@@ -438,7 +314,7 @@ interface ReportCard {
               <li><strong>Proverite da li ima čip.</strong> <span>Svaki veterinar ga sken-ira besplatno.</span></li>
               <li><strong>Slikajte na licu mesta.</strong> <span>Fotografija na poznatoj lokaciji pomaže vlasniku da prepozna.</span></li>
               <li><strong>Ne hranite odmah ako je povređen.</strong> <span>Odvedite kod veterinara prvo — može imati operaciju.</span></li>
-              <li><strong>Prijavite na Šapko pre objave po grupama.</strong> <span>Mi proveravamo postojeće oglase automatski.</span></li>
+              <li><strong>Prijavite na Šapko.</strong> <span>Uz oglas ćete videti izgubljene ljubimce iz okoline koji mu liče.</span></li>
             </ol>
           </div>
         </div>
@@ -452,7 +328,7 @@ interface ReportCard {
           <div class="dual-cta__col dual-cta__col--lost">
             <div class="dual-cta__icon"><i class="ph-fill ph-magnifying-glass"></i></div>
             <h3>Vaš ljubimac je nestao?</h3>
-            <p>Što pre objavite, veće su šanse. Notifikacija ide ka prolaznicima u radijusu od 2 km u trenutku postavljanja.</p>
+            <p>Što pre objavite, veće su šanse. Oglas je odmah vidljiv svima koji gledaju Izgubljeno i nađeno.</p>
             <a routerLink="/prijavi/izgubljen" class="btn btn--lost">
               <i class="ph ph-bell-ringing"></i> Prijavi izgubljenog
             </a>
@@ -993,13 +869,19 @@ interface ReportCard {
     }
   `],
 })
-export class LostFoundComponent implements OnInit {
+export class LostFoundComponent {
   private svc = inject(UrgentService);
-  private theme = inject(ThemeService);
+
+  readonly speciesOptions: { label: string; value: Species | undefined }[] = [
+    { label: 'Svi', value: undefined },
+    { label: 'Psi', value: 'dog' },
+    { label: 'Mačke', value: 'cat' },
+  ];
 
   activeTab = signal<Tab>(initialTabFrom(inject(ActivatedRoute)));
-  species = signal<PetType>(this.theme.petType());
+  species = signal<Species | undefined>(undefined);
   petsLoading = signal(false);
+  petsError = signal(false);
   pets = signal<ReportCard[]>([]);
   matchesByReport = signal<Record<string, MatchSuggestion[]>>({});
 
@@ -1020,11 +902,6 @@ export class LostFoundComponent implements OnInit {
   });
 
   constructor() {
-    // Nav theme toggle mirrors into the species chip.
-    effect(() => {
-      const t = this.theme.petType();
-      if (this.species() !== t) this.species.set(t);
-    });
     // Refetch pets + counts whenever tab or species changes.
     effect(() => {
       this.activeTab();
@@ -1034,25 +911,20 @@ export class LostFoundComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    // initial load handled by the effect above
-  }
-
   setTab(tab: Tab): void {
     this.activeTab.set(tab);
   }
 
-  setSpecies(s: PetType): void {
+  setSpecies(s: Species | undefined): void {
     this.species.set(s);
-    this.theme.set(s);
   }
 
   matchCount(reportId: string): number {
     return this.matchesByReport()[reportId]?.length ?? 0;
   }
 
-  private filtersForTab(tab: Tab): { type: UrgentType; status?: UrgentStatus; species: Species } {
-    const species = this.species() as Species;
+  private filtersForTab(tab: Tab): { type: UrgentType; status?: UrgentStatus; species?: Species } {
+    const species = this.species();
     switch (tab) {
       case 'lost':     return { type: 'lost_pet', species };
       case 'found':    return { type: 'injured_stray', species };
@@ -1060,9 +932,10 @@ export class LostFoundComponent implements OnInit {
     }
   }
 
-  private loadPets(): void {
+  loadPets(): void {
     const tab = this.activeTab();
     this.petsLoading.set(true);
+    this.petsError.set(false);
     this.matchesByReport.set({});
     this.svc.list(this.filtersForTab(tab)).subscribe({
       next: (rows) => {
@@ -1072,6 +945,7 @@ export class LostFoundComponent implements OnInit {
       },
       error: () => {
         this.pets.set([]);
+        this.petsError.set(true);
         this.petsLoading.set(false);
       },
     });
@@ -1097,37 +971,24 @@ export class LostFoundComponent implements OnInit {
   }
 
   private loadCounts(): void {
-    const species = this.species() as Species;
+    const species = this.species();
     this.svc.list({ type: 'lost_pet', species }).subscribe(rs => this.lostCount.set(rs.length));
     this.svc.list({ type: 'injured_stray', species }).subscribe(rs => this.foundCount.set(rs.length));
     this.svc.list({ type: 'lost_pet', status: 'resolved', species }).subscribe(rs => this.reunitedCount.set(rs.length));
   }
 
   private toCard(r: UrgentRequest, tab: Tab): ReportCard {
-    const photo = r.photos?.[0]?.url;
-    const imageUrl = photo
-      ? (photo.startsWith('http') ? photo : `${environment.apiUrl}${photo}`)
-      : undefined;
     return {
       id: r.id,
       name: r.title,
       species: (r.species ?? 'dog') as 'dog' | 'cat',
       city: r.city,
       description: r.description,
-      time: this.relativeTime(r.created_at),
+      time: relativeTime(r.created_at),
       tags: [],
       tab,
-      imageUrl,
+      imageUrl: resolvePhotoUrl(r.photos?.[0]?.url),
     };
-  }
-
-  private relativeTime(iso: string): string {
-    const diff = Date.now() - new Date(iso).getTime();
-    const h = Math.round(diff / 3_600_000);
-    if (h < 1) return 'upravo';
-    if (h < 24) return `pre ${h}h`;
-    const d = Math.round(h / 24);
-    return d === 1 ? 'juče' : `pre ${d} dana`;
   }
 }
 

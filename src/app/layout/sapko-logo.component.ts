@@ -89,7 +89,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
       display: inline-flex;
       align-items: center;
       line-height: 1;
-      color: var(--primary, var(--color-primary));
+      color: var(--brand);
     }
 
     /* Wordmark: paw-mark stands in for "Š" + plain "apko" text */
@@ -106,7 +106,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
       width: calc(1em * 70 / 92);
       height: auto;
       display: block;
-      color: var(--primary, var(--color-primary));
+      color: var(--brand);
       transition: color 0.3s ease, transform 0.25s ease;
     }
     .sapko-wordmark__text {

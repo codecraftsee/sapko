@@ -12,6 +12,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/urgent/urgent-board.component').then((m) => m.UrgentBoardComponent),
   },
   {
+    // Until the help-request detail page lands (MVP phase 2), the report page shows any urgent type.
+    path: 'urgentno/:id',
+    loadComponent: () => import('./features/reports/report-detail.component').then((m) => m.ReportDetailComponent),
+  },
+  {
     path: 'izgubljeno-nadjeno',
     title: 'Izgubljeno & Nađeno — Šapko',
     loadComponent: () => import('./features/reports/lost-found.component').then((m) => m.LostFoundComponent),

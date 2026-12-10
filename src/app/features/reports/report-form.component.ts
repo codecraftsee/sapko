@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { UrgentService } from '../../core/services/urgent.service';
 import { Species, UrgentRequest, UrgentType } from '../../core/models/api.models';
 import { MapPickerComponent } from '../../shared/map-picker.component';
-import { environment } from '../../../environments/environment';
+import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
 
 type ReportKind = 'lost' | 'found';
 
@@ -126,7 +126,7 @@ const CONFIGS: Record<ReportKind, KindConfig> = {
               </div>
               <div class="dup__list">
                 @for (d of duplicates(); track d.id) {
-                  <a [href]="'/urgentno/' + d.id" class="dup__item" target="_blank" rel="noopener">
+                  <a [href]="'/izgubljeno-nadjeno/' + d.id" class="dup__item" target="_blank" rel="noopener">
                     @if (photoUrl(d); as src) {
                       <img [src]="src" alt="" class="dup__img" />
                     } @else {
@@ -437,8 +437,8 @@ export class ReportFormComponent implements AfterViewInit {
       })
       .subscribe({
         next: (created) => {
-          const target = this.kind() === 'lost' ? '/izgubljeni' : '/pronadjeni';
-          this.router.navigate([target], { queryParams: { posted: created.id } });
+          // Open the new report, where the author also sees possible matches.
+          this.router.navigate(['/izgubljeno-nadjeno', created.id]);
         },
         error: (err) => {
           this.submitting.set(false);
@@ -451,17 +451,10 @@ export class ReportFormComponent implements AfterViewInit {
   }
 
   photoUrl(r: UrgentRequest): string | null {
-    const u = r.photos?.[0]?.url;
-    if (!u) return null;
-    return u.startsWith('http') ? u : `${environment.apiUrl}${u}`;
+    return resolvePhotoUrl(r.photos?.[0]?.url) ?? null;
   }
 
   relativeTime(iso: string): string {
-    const diff = Date.now() - new Date(iso).getTime();
-    const h = Math.round(diff / 3_600_000);
-    if (h < 1) return 'upravo';
-    if (h < 24) return `pre ${h}h`;
-    const d = Math.round(h / 24);
-    return d === 1 ? 'juče' : `pre ${d} dana`;
+    return relativeTime(iso);
   }
 }

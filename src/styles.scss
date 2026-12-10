@@ -34,9 +34,11 @@
   --found-soft-bg:       #F0FDF4;
   --found-soft-border:   #BBF7D0;
 
-  /* Primary — DOG (warm amber) */
-  --primary:              #D97706;
-  --primary-hover:        #B45309;
+  /* Primary — warm amber. #B45309 keeps white button text above 4.5:1;
+     the lighter brand amber is only for the logo and decoration. */
+  --brand:                #D97706;
+  --primary:              #B45309;
+  --primary-hover:        #92400E;
   --primary-soft-bg:      #FEF3C7;
   --primary-soft-border:  #FDE68A;
   --on-primary:           #FFFFFF;
@@ -71,24 +73,6 @@
   --shadow-lg:    0 12px 32px rgba(31, 27, 22, 0.08);
   --shadow-card:  var(--shadow-sm);
   --shadow-hover: var(--shadow-md);
-}
-
-/* ===== THEME: DOG (already :root default — explicit selector kept for SSR + parity) ===== */
-[data-theme="dog"] {
-  --primary:              #D97706;
-  --primary-hover:        #B45309;
-  --primary-soft-bg:      #FEF3C7;
-  --primary-soft-border:  #FDE68A;
-  --focus-ring:           #FDE68A;
-}
-
-/* ===== THEME: CAT (deep teal — exact mock palette) ===== */
-[data-theme="cat"] {
-  --primary:              #0E7490;
-  --primary-hover:        #155E75;
-  --primary-soft-bg:      #CFFAFE;
-  --primary-soft-border:  #A5F3FC;
-  --focus-ring:           #A5F3FC;
 }
 
 /* ===== LUCIDE ICON DEFAULTS ===== */
@@ -151,4 +135,99 @@ a:hover { color: var(--primary-hover); }
 ::selection {
   background: var(--primary-soft-bg);
   color: var(--primary-hover);
+}
+
+/* ===== SHARED UI (ui-*) =====
+   Global building blocks for the MVP redesign. Prefixed so they never
+   collide with the per-component .btn/.badge styles still in older pages. */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+@media (max-width: 640px) {
+  .ui-container { padding: 0 20px; }
+}
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font: 600 15px/1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.ui-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.ui-btn--primary { background: var(--primary); color: var(--on-primary); }
+.ui-btn--primary:hover:not(:disabled) { background: var(--primary-hover); color: var(--on-primary); }
+.ui-btn--outline { background: var(--bg-card); color: var(--text); border-color: var(--border-strong); }
+.ui-btn--outline:hover:not(:disabled) { color: var(--text); border-color: var(--primary); }
+.ui-btn--light { background: #FFFFFF; color: var(--text); }
+.ui-btn--light:hover { background: var(--primary-soft-bg); color: var(--text); }
+.ui-btn--block { width: 100%; }
+.ui-btn--lg { min-height: 48px; }
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.ui-badge--adopt  { background: var(--primary-soft-bg); color: #92400E; }
+.ui-badge--lost   { background: var(--lost-soft-bg);    color: #1D4ED8; }
+.ui-badge--found  { background: var(--found-soft-bg);   color: #15803D; }
+.ui-badge--urgent { background: var(--urgent-soft-bg);  color: #B91C1C; }
+.ui-badge--muted  { background: var(--bg-subtle);       color: var(--text-muted); }
+
+.ui-eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #92400E;
+}
+
+.ui-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+  font: 600 14px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-tab[aria-selected="true"], .ui-tab[aria-pressed="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: #FFFFFF;
+}
+
+.ui-visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
