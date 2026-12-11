@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
@@ -50,10 +63,11 @@ interface NavLink {
         </div>
 
         <button
+          #menuButton
           type="button"
           class="menu-btn"
           [attr.aria-expanded]="menuOpen()"
-          aria-controls="mobile-menu"
+          [attr.aria-controls]="menuOpen() ? 'mobile-menu' : null"
           [attr.aria-label]="menuOpen() ? 'Zatvori meni' : 'Otvori meni'"
           (click)="menuOpen.set(!menuOpen())"
         >
@@ -63,9 +77,10 @@ interface NavLink {
     </header>
 
     @if (menuOpen()) {
-      <div id="mobile-menu" class="sheet" role="dialog" aria-modal="true" aria-label="Meni">
+      <!-- A disclosure menu: the rest of the page is made inert while it's open (see effect below). -->
+      <div id="mobile-menu" class="sheet">
         <nav aria-label="Meni" class="sheet-links">
-          <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Početna</a>
+          <a #firstSheetLink routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Početna</a>
           @for (link of links; track link.path) {
             <a [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
           }
@@ -178,6 +193,9 @@ interface NavLink {
       .links { gap: 18px; }
       .inner { gap: 24px; }
     }
+    @media (min-width: 901px) {
+      .sheet { display: none; }
+    }
     @media (max-width: 900px) {
       .inner { height: 60px; }
       .links, .actions { display: none; }
@@ -207,10 +225,40 @@ export class NavComponent {
     return letters.toUpperCase();
   });
 
+  private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
+  private readonly firstSheetLink = viewChild<ElementRef<HTMLAnchorElement>>('firstSheetLink');
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+
   constructor() {
+    const destroyRef = inject(DestroyRef);
     this.router.events
-      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
+      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(destroyRef))
       .subscribe(() => this.menuOpen.set(false));
+
+    // Widening the window past the phone breakpoint hides the sheet; close it so the page isn't left inert.
+    const view = this.document.defaultView;
+    const wide = typeof view?.matchMedia === 'function' ? view.matchMedia('(min-width: 901px)') : undefined;
+    const onWide = (e: MediaQueryListEvent) => e.matches && this.menuOpen.set(false);
+    wide?.addEventListener('change', onWide);
+    destroyRef.onDestroy(() => wide?.removeEventListener('change', onWide));
+
+    // While the menu is open: everything outside the header is inert (no focus, no clicks, hidden from
+    // screen readers) and the page doesn't scroll. Focus goes into the menu and back to the button after.
+    let wasOpen = false;
+    effect(() => {
+      const open = this.menuOpen();
+      for (const el of this.document.querySelectorAll('main, app-site-footer, app-bottom-nav')) {
+        el.toggleAttribute('inert', open);
+      }
+      this.document.body.style.overflow = open ? 'hidden' : '';
+      if (open) {
+        afterNextRender(() => this.firstSheetLink()?.nativeElement.focus(), { injector: this.injector });
+      } else if (wasOpen) {
+        this.menuButton()?.nativeElement.focus();
+      }
+      wasOpen = open;
+    });
   }
 
   closeMenu(): void {

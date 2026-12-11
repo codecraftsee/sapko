@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 import { IconComponent } from '../../shared/icon.component';
 import { AdoptionService } from '../../core/services/adoption.service';
 import { Species } from '../../core/models/api.models';
@@ -276,8 +276,10 @@ export class AdoptionListComponent {
   listings = signal<ListingCardData[]>([]);
   speciesFilter = signal<Species | undefined>(undefined);
   page = signal(1);
+  private loadSub?: Subscription;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.loadSub?.unsubscribe());
     // Refetch whenever the species or city filter changes (the API filters by both).
     effect(() => {
       this.speciesFilter();
@@ -354,7 +356,9 @@ export class AdoptionListComponent {
   load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.svc.list({ species: this.speciesFilter(), city: this.city() }).subscribe({
+    // Drop any slower earlier request so it can't overwrite the newer filter's results.
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.svc.list({ species: this.speciesFilter(), city: this.city() }).subscribe({
       next: (rows) => {
         this.listings.set(rows.map(fromAdoption));
         this.loading.set(false);

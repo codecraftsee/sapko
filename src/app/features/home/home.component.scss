@@ -118,6 +118,19 @@ h2 {
 }
 .more { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 
+/* ---------- Partial-failure notes ---------- */
+.partial { margin: 0; font-size: 14px; color: var(--text-muted); }
+.retry {
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  min-height: 44px;
+  color: var(--primary);
+  font: 600 14px var(--font-body);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ---------- Urgent ---------- */
 .urgent { padding: 64px 0; }
 .eyebrow-urgent { color: #B91C1C; display: block; margin-bottom: 8px; }

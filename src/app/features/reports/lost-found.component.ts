@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UrgentService } from '../../core/services/urgent.service';
 import { MatchSuggestion, Species, UrgentRequest, UrgentStatus, UrgentType } from '../../core/models/api.models';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { IconComponent } from '../../shared/icon.component';
 import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
-import { forkJoin, of } from 'rxjs';
+import { Subscription, forkJoin, map, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 type Tab = 'lost' | 'found' | 'reunited';
@@ -901,7 +901,16 @@ export class LostFoundComponent {
     }
   });
 
+  private petsSub?: Subscription;
+  private matchesSub?: Subscription;
+  private countsSub?: Subscription;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.petsSub?.unsubscribe();
+      this.matchesSub?.unsubscribe();
+      this.countsSub?.unsubscribe();
+    });
     // Refetch pets + counts whenever tab or species changes.
     effect(() => {
       this.activeTab();
@@ -937,7 +946,10 @@ export class LostFoundComponent {
     this.petsLoading.set(true);
     this.petsError.set(false);
     this.matchesByReport.set({});
-    this.svc.list(this.filtersForTab(tab)).subscribe({
+    // Drop slower earlier requests so they can't overwrite the newer tab's results.
+    this.petsSub?.unsubscribe();
+    this.matchesSub?.unsubscribe();
+    this.petsSub = this.svc.list(this.filtersForTab(tab)).subscribe({
       next: (rows) => {
         this.pets.set(rows.map(r => this.toCard(r, tab)));
         this.petsLoading.set(false);
@@ -954,7 +966,7 @@ export class LostFoundComponent {
   private loadMatchesFor(rows: UrgentRequest[]): void {
     const withGeo = rows.filter(r => r.id && r.lat != null && r.lng != null).slice(0, 12);
     if (withGeo.length === 0) return;
-    forkJoin(
+    this.matchesSub = forkJoin(
       Object.fromEntries(
         withGeo.map(r => [
           r.id,
@@ -972,9 +984,18 @@ export class LostFoundComponent {
 
   private loadCounts(): void {
     const species = this.species();
-    this.svc.list({ type: 'lost_pet', species }).subscribe(rs => this.lostCount.set(rs.length));
-    this.svc.list({ type: 'injured_stray', species }).subscribe(rs => this.foundCount.set(rs.length));
-    this.svc.list({ type: 'lost_pet', status: 'resolved', species }).subscribe(rs => this.reunitedCount.set(rs.length));
+    const count = (filters: Parameters<UrgentService['list']>[0]) =>
+      this.svc.list(filters).pipe(map((rs) => rs.length), catchError(() => of(0)));
+    this.countsSub?.unsubscribe();
+    this.countsSub = forkJoin([
+      count({ type: 'lost_pet', species }),
+      count({ type: 'injured_stray', species }),
+      count({ type: 'lost_pet', status: 'resolved', species }),
+    ]).subscribe(([lost, found, reunited]) => {
+      this.lostCount.set(lost);
+      this.foundCount.set(found);
+      this.reunitedCount.set(reunited);
+    });
   }
 
   private toCard(r: UrgentRequest, tab: Tab): ReportCard {

@@ -1,6 +1,7 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { createIcons, icons } from 'lucide';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { UrgentService } from '../../core/services/urgent.service';
 import { Species, UrgentRequest, UrgentType } from '../../core/models/api.models';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -568,6 +569,7 @@ export class UrgentBoardComponent implements AfterViewInit {
   speciesFilter = signal<Species | undefined>(undefined);
   typeFilter = signal<UrgentType | undefined>(undefined);
   page = signal(1);
+  private loadSub?: Subscription;
 
   readonly meta = TYPE_META;
   readonly typeOrder = TYPE_ORDER;
@@ -578,6 +580,7 @@ export class UrgentBoardComponent implements AfterViewInit {
   ];
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.loadSub?.unsubscribe());
     // Refetch whenever species changes.
     effect(() => {
       this.speciesFilter();
@@ -676,7 +679,9 @@ export class UrgentBoardComponent implements AfterViewInit {
   load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.svc.list({ species: this.speciesFilter() }).subscribe({
+    // Drop any slower earlier request so it can't overwrite the newer filter's results.
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.svc.list({ species: this.speciesFilter() }).subscribe({
       next: (rows) => {
         const cards = rows
           .filter(r => ALLOWED_TYPES.has(r.type))

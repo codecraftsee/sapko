@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { Subscription, catchError, forkJoin, map, of } from 'rxjs';
 import { Species, UrgentRequest } from '../../core/models/api.models';
 import { AdoptionService } from '../../core/services/adoption.service';
 import { UrgentService } from '../../core/services/urgent.service';
@@ -82,10 +82,13 @@ export class HomeComponent implements OnInit {
   ];
 
   protected readonly loading = signal(true);
-  protected readonly failed = signal(false);
+  /** Each source fails on its own, so one being down doesn't hide or misreport the other. */
+  protected readonly adoptionFailed = signal(false);
+  protected readonly urgentFailed = signal(false);
+  protected readonly failed = computed(() => this.adoptionFailed() && this.urgentFailed());
   protected readonly kind = signal<KindFilter>('all');
   protected readonly species = signal<SpeciesFilter>('all');
-  protected city = '';
+  protected readonly city = signal('');
 
   private readonly cards = signal<ListingCardData[]>([]);
   private readonly helpRequests = signal<UrgentRequest[]>([]);
@@ -118,6 +121,11 @@ export class HomeComponent implements OnInit {
   );
 
   protected readonly skeletons = Array.from({ length: 4 }, (_, i) => i);
+  private loadSub?: Subscription;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.loadSub?.unsubscribe());
+  }
 
   ngOnInit(): void {
     this.load();
@@ -125,31 +133,32 @@ export class HomeComponent implements OnInit {
 
   protected load(): void {
     this.loading.set(true);
-    this.failed.set(false);
-    let failures = 0;
+    this.adoptionFailed.set(false);
+    this.urgentFailed.set(false);
     const adoption$ = this.adoption.list().pipe(
       map((rows) => rows.map(fromAdoption)),
       catchError(() => {
-        failures++;
+        this.adoptionFailed.set(true);
         return of<ListingCardData[]>([]);
       }),
     );
     const urgent$ = this.urgent.list().pipe(
       catchError(() => {
-        failures++;
+        this.urgentFailed.set(true);
         return of<UrgentRequest[]>([]);
       }),
     );
-    forkJoin([adoption$, urgent$]).subscribe(([adoptionCards, requests]) => {
+    // A retry replaces any request still in flight.
+    this.loadSub?.unsubscribe();
+    this.loadSub = forkJoin([adoption$, urgent$]).subscribe(([adoptionCards, requests]) => {
       this.cards.set([...adoptionCards, ...requests.map(fromUrgent)]);
       this.helpRequests.set(requests.filter((r) => HELP_TYPES.includes(r.type)));
-      this.failed.set(failures === 2);
       this.loading.set(false);
     });
   }
 
   protected searchCity(): void {
-    const grad = this.city.trim();
+    const grad = this.city().trim();
     void this.router.navigate(['/udomi'], { queryParams: grad ? { grad } : {} });
   }
 

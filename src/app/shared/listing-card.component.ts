@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from './icon.component';
 import { ListingCardData } from './listing';
@@ -6,23 +7,29 @@ import { ListingCardData } from './listing';
 @Component({
   selector: 'app-listing-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, NgTemplateOutlet, IconComponent],
   template: `
     @let l = listing();
-    <a class="card" [routerLink]="l.link">
+    @if (l.link) {
+      <a class="card" [routerLink]="l.link"><ng-container *ngTemplateOutlet="content" /></a>
+    } @else {
+      <div class="card"><ng-container *ngTemplateOutlet="content" /></div>
+    }
+    <ng-template #content>
       <div class="photo">
         @if (l.photoUrl) {
-          <img [src]="l.photoUrl" [alt]="l.title" loading="lazy" />
+          <!-- Empty alt: the title right below already names the pet. -->
+          <img [src]="l.photoUrl" alt="" loading="lazy" />
         } @else {
           <app-icon name="paw" [size]="36" />
         }
       </div>
       <div class="body">
-        <span class="ui-badge" [class]="'ui-badge ui-badge--' + l.kind">{{ l.badge }}</span>
+        <span [class]="'ui-badge ui-badge--' + l.kind">{{ l.badge }}</span>
         <strong class="title">{{ l.title }}</strong>
         <span class="meta">{{ l.meta }}</span>
       </div>
-    </a>
+    </ng-template>
   `,
   styles: [`
     :host { display: block; min-width: 0; }
@@ -38,7 +45,7 @@ import { ListingCardData } from './listing';
       text-decoration: none;
       transition: box-shadow 0.15s, transform 0.15s;
     }
-    .card:hover { color: var(--text); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+    a.card:hover { color: var(--text); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
     .photo {
       aspect-ratio: 4 / 3;
       background: var(--bg-subtle);

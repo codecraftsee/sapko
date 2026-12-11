@@ -85,7 +85,7 @@ export class BottomNavComponent {
     { path: '/udomi', label: 'Udomi', icon: 'heart' },
   ];
   protected readonly right: Tab[] = [
-    { path: '/izgubljeno-nadjeno', label: 'Nađeno', icon: 'search' },
+    { path: '/izgubljeno-nadjeno', label: 'Izgubljeno', icon: 'search' },
     { path: '/moj-nalog', label: 'Nalog', icon: 'user' },
   ];
 }

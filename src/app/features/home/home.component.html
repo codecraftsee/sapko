@@ -11,7 +11,7 @@
         <label class="search-field">
           <app-icon name="pin" />
           <span class="ui-visually-hidden">Grad</span>
-          <input type="text" name="grad" [(ngModel)]="city" placeholder="Vaš grad, npr. Beograd" autocomplete="address-level2" />
+          <input type="text" name="grad" [ngModel]="city()" (ngModelChange)="city.set($event)" placeholder="Vaš grad, npr. Beograd" autocomplete="address-level2" />
         </label>
         <button type="submit" class="ui-btn ui-btn--primary">Pogledaj oglase</button>
       </form>
@@ -54,19 +54,20 @@
     </div>
 
     @if (loading()) {
-      <div class="grid" aria-busy="true" aria-label="Učitavanje oglasa">
+      <div class="grid" role="status" aria-busy="true">
+        <span class="ui-visually-hidden">Učitavanje oglasa…</span>
         @for (i of skeletons; track i) {
           <div class="skeleton"></div>
         }
       </div>
-    } @else if (failed()) {
+    } @else if (failed() || (!hasAnyListing() && (adoptionFailed() || urgentFailed()))) {
       <app-empty-state icon="alert" title="Oglasi trenutno nisu dostupni" text="Proverite internet vezu i pokušajte ponovo.">
         <button type="button" class="ui-btn ui-btn--outline" (click)="load()">Pokušaj ponovo</button>
       </app-empty-state>
     } @else if (!hasAnyListing()) {
       <app-empty-state
         title="Još nema oglasa"
-        text="Šapko je tek počeo sa radom. Budite prvi: objavite ljubimca za udomljavanje ili prijavite izgubljenog ili pronađenog."
+        text="Šapko je tek počeo sa radom. Budite prvi: prijavite izgubljenog ili pronađenog ljubimca."
       >
         <a routerLink="/prijavi" class="ui-btn ui-btn--primary"><app-icon name="plus" [size]="18" />Objavi oglas</a>
       </app-empty-state>
@@ -75,6 +76,12 @@
         <button type="button" class="ui-btn ui-btn--outline" (click)="resetFilters()">Prikaži sve</button>
       </app-empty-state>
     } @else {
+      @if (adoptionFailed() || urgentFailed()) {
+        <p class="partial" role="status">
+          Deo oglasa trenutno nije dostupan.
+          <button type="button" class="retry" (click)="load()">Pokušaj ponovo</button>
+        </p>
+      }
       <div class="grid">
         @for (card of feed(); track card.kind + card.id) {
           <app-listing-card [listing]="card" />
@@ -112,6 +119,11 @@
           </a>
         }
       </div>
+    } @else if (urgentFailed()) {
+      <p class="calm">
+        Hitni pozivi trenutno nisu dostupni.
+        <button type="button" class="retry" (click)="load()">Pokušaj ponovo</button>
+      </p>
     } @else if (!loading()) {
       <p class="calm">Trenutno nema hitnih poziva.</p>
     }
@@ -125,11 +137,11 @@
         <span class="ui-eyebrow eyebrow-light">Donori krvi</span>
         <h2>Vaš pas ili mačka može da spasi život.</h2>
         <p>
-          Prijavite ljubimca u registar donora. Kad je krv hitno potrebna, veterinari mogu brzo da pronađu
-          odgovarajućeg donora u vašem gradu.
+          Zdrav pas ili mačka može da da krv ljubimcu kome je hitno potrebna. Saznajte ko može da bude donor i
+          kako to izgleda.
         </p>
         <div class="donor-actions">
-          <a routerLink="/donori" class="ui-btn ui-btn--light">Postanite donor</a>
+          <a routerLink="/donori" class="ui-btn ui-btn--light">Saznajte više</a>
         </div>
       </div>
       <ul class="donor-points">

@@ -68,12 +68,22 @@ describe('listing helpers', () => {
     const card = fromAdoption(listing);
     expect(card.title).toBe('Luka');
     expect(card.meta).toBe('Pas · mužjak · 3 god · Beograd');
-    expect(card.link).toEqual(['/udomi', 'l1']);
+    expect(card.link).toBeUndefined();
   });
 
   it('sorts newest first', () => {
     const older = fromUrgent(urgent({ id: 'a', created_at: '2026-12-01T10:00:00' }));
     const newer = fromUrgent(urgent({ id: 'b', created_at: '2026-12-09T10:00:00' }));
     expect([older, newer].sort(byNewest).map((c) => c.id)).toEqual(['b', 'a']);
+  });
+});
+
+describe('safeReturnUrl', () => {
+  it('only allows same-site paths', async () => {
+    const { safeReturnUrl } = await import('../core/guards/auth.guard');
+    expect(safeReturnUrl('/prijavi')).toBe('/prijavi');
+    expect(safeReturnUrl('//evil.example')).toBe('/');
+    expect(safeReturnUrl('https://evil.example')).toBe('/');
+    expect(safeReturnUrl(null)).toBe('/');
   });
 });

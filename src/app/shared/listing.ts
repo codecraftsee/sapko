@@ -10,7 +10,8 @@ export interface ListingCardData {
   badge: string;
   title: string;
   meta: string;
-  link: string[];
+  /** Where the card leads; absent while that kind has no detail page yet. */
+  link?: string[];
   photoUrl?: string;
   species?: Species;
   createdAt: string;
@@ -49,7 +50,10 @@ export function resolvePhotoUrl(url: string | undefined): string | undefined {
 
 /** The API sends UTC timestamps without a zone; read them as UTC, not local time. */
 export function parseApiDate(iso: string): Date {
-  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+  const hasZone = /[zZ]|[+-]\d\d:?\d\d$/.test(iso);
+  const hasTime = iso.includes('T');
+  const date = new Date(hasZone || !hasTime ? iso : `${iso}Z`);
+  return Number.isNaN(date.getTime()) ? new Date(0) : date;
 }
 
 export function relativeTime(iso: string, now: Date = new Date()): string {
@@ -80,7 +84,7 @@ export function fromAdoption(listing: AdoptionListing): ListingCardData {
     badge: KIND_LABEL.adopt,
     title: pet?.name ?? 'Ljubimac za udomljavanje',
     meta,
-    link: ['/udomi', listing.id],
+    // No link until the adoption detail page exists (MVP phase 2); a dead link would bounce to home.
     photoUrl: resolvePhotoUrl(pet?.photos?.[0]?.url),
     species: pet?.species,
     createdAt: listing.created_at,
