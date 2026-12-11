@@ -2,8 +2,15 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UrgentService } from '../../core/services/urgent.service';
 import { AuthService } from '../../core/services/auth.service';
-import { MatchSuggestion, UrgentRequest } from '../../core/models/api.models';
-import { environment } from '../../../environments/environment';
+import { MatchSuggestion, UrgentRequest, UrgentType } from '../../core/models/api.models';
+import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
+
+const HELP_LABEL: Partial<Record<UrgentType, string>> = {
+  blood: 'Krv',
+  medical_fundraising: 'Lečenje',
+  food_donation: 'Hrana',
+  other: 'Hitna pomoć',
+};
 
 @Component({
   selector: 'app-report-detail',
@@ -12,9 +19,15 @@ import { environment } from '../../../environments/environment';
   template: `
     <section class="page-header" [class.is-lost]="report()?.type === 'lost_pet'" [class.is-found]="report()?.type === 'injured_stray'">
       <div class="container">
-        <a routerLink="/izgubljeno-nadjeno" class="back-link">
-          <i class="ph ph-arrow-left"></i> Nazad na listu
-        </a>
+        @if (isLostFound() || !report()) {
+          <a routerLink="/izgubljeno-nadjeno" class="back-link">
+            <i class="ph ph-arrow-left"></i> Nazad na Izgubljeno i nađeno
+          </a>
+        } @else {
+          <a routerLink="/urgentno" class="back-link">
+            <i class="ph ph-arrow-left"></i> Nazad na hitne pozive
+          </a>
+        }
         @if (loading()) {
           <p class="muted">Učitavanje…</p>
         } @else if (!report()) {
@@ -24,17 +37,14 @@ import { environment } from '../../../environments/environment';
             @switch (report()!.type) {
               @case ('lost_pet')      { <i class="ph-fill ph-magnifying-glass"></i> Izgubljen }
               @case ('injured_stray') { <i class="ph-fill ph-paw-print"></i> Pronađen }
-              @default                { Oglas }
+              @default                { {{ helpLabel() }} }
             }
-            · {{ report()!.status === 'resolved' ? 'Spojen' : 'Otvoren' }}
+            · {{ statusLabel() }}
           </span>
           <h1>{{ report()!.title }}</h1>
           <p class="lead">{{ report()!.description }}</p>
           <p class="meta">
             <i class="ph ph-map-pin"></i> {{ report()!.city }}
-            @if (report()!.lat != null && report()!.lng != null) {
-              · {{ report()!.lat!.toFixed(4) }}, {{ report()!.lng!.toFixed(4) }}
-            }
             <span class="dot"></span>
             {{ relativeTime(report()!.created_at) }}
           </p>
@@ -42,7 +52,7 @@ import { environment } from '../../../environments/environment';
       </div>
     </section>
 
-    @if (report() && report()!.status !== 'resolved') {
+    @if (report() && report()!.status !== 'resolved' && isLostFound()) {
       <section class="block">
         <div class="container container--narrow">
           <h2 class="section-title">
@@ -83,9 +93,9 @@ import { environment } from '../../../environments/environment';
 
                     @if (!isLoggedIn()) {
                       <p class="hint">
-                        <a routerLink="/prijava">Prijavite se</a> da biste potvrdili ili odbacili poklapanje.
+                        Ako ste autor jednog od ovih oglasa, <a routerLink="/prijava">prijavite se</a> da biste potvrdili ili odbacili poklapanje.
                       </p>
-                    } @else {
+                    } @else if (canAct(m)) {
                       <div class="match-card__actions">
                         <button type="button" class="btn btn--confirm" (click)="confirm(m)" [disabled]="!!acting()">
                           <i class="ph ph-check"></i> Ovo je moj ljubimac
@@ -115,7 +125,11 @@ import { environment } from '../../../environments/environment';
             <i class="ph-fill ph-heart-straight"></i>
             <div>
               <h3>Oglas je rešen</h3>
-              <p>Ljubimac je spojen sa vlasnikom. Hvala što ste pomogli.</p>
+              @if (isLostFound()) {
+                <p>Ljubimac je spojen sa vlasnikom. Hvala što ste pomogli.</p>
+              } @else {
+                <p>Pomoć je pronađena. Hvala što ste pomogli.</p>
+              }
             </div>
           </div>
         </div>
@@ -307,6 +321,31 @@ export class ReportDetailComponent implements OnInit {
 
   isLoggedIn = computed(() => this.auth.isLoggedIn());
 
+  isLostFound = computed(() => {
+    const t = this.report()?.type;
+    return t === 'lost_pet' || t === 'injured_stray';
+  });
+
+  helpLabel = computed(() => {
+    const t = this.report()?.type;
+    return (t && HELP_LABEL[t]) ?? 'Oglas';
+  });
+
+  statusLabel = computed(() => {
+    const s = this.report()?.status;
+    if (s === 'resolved') return this.isLostFound() ? 'Spojen' : 'Rešen';
+    if (s === 'closed') return 'Zatvoren';
+    return 'Otvoren';
+  });
+
+  /** Only the authors of the two reports (or an admin) may confirm or reject a match. */
+  canAct(m: MatchSuggestion): boolean {
+    const user = this.auth.user();
+    if (!user) return false;
+    if (user.role === 'admin') return true;
+    return user.id === this.report()?.author_id || user.id === m.other?.author_id;
+  }
+
   ngOnInit(): void {
     this.route.paramMap.subscribe(pm => {
       const id = pm.get('id') ?? '';
@@ -379,17 +418,10 @@ export class ReportDetailComponent implements OnInit {
   }
 
   otherPhotoUrl(m: MatchSuggestion): string | null {
-    const u = m.other?.photos?.[0]?.url;
-    if (!u) return null;
-    return u.startsWith('http') ? u : `${environment.apiUrl}${u}`;
+    return resolvePhotoUrl(m.other?.photos?.[0]?.url) ?? null;
   }
 
   relativeTime(iso: string): string {
-    const diff = Date.now() - new Date(iso).getTime();
-    const h = Math.round(diff / 3_600_000);
-    if (h < 1) return 'upravo';
-    if (h < 24) return `pre ${h}h`;
-    const d = Math.round(h / 24);
-    return d === 1 ? 'juče' : `pre ${d} dana`;
+    return relativeTime(iso);
   }
 }

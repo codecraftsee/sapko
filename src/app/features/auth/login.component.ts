@@ -1,7 +1,8 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { safeReturnUrl } from '../../core/guards/auth.guard';
 
 @Component({
   selector: 'app-login',
@@ -111,6 +112,7 @@ import { AuthService } from '../../core/services/auth.service';
 export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   email = '';
   password = '';
@@ -123,7 +125,8 @@ export class LoginComponent {
     this.auth.login(this.email, this.password).subscribe({
       next: () => {
         this.auth.loadCurrentUser().subscribe();
-        this.router.navigate(['/']);
+        // Back to the page that sent them here (e.g. "Objavi oglas"), set by authGuard.
+        void this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
       },
       error: (e) => {
         this.error.set(e?.error?.detail ?? 'Greška pri prijavi');

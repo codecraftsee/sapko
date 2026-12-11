@@ -1,129 +1,64 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { createIcons, icons } from 'lucide';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription, map } from 'rxjs';
+import { IconComponent } from '../../shared/icon.component';
 import { AdoptionService } from '../../core/services/adoption.service';
-import { AdoptionListing, Species } from '../../core/models/api.models';
-import { ThemeService, PetType } from '../../core/services/theme.service';
-import { environment } from '../../../environments/environment';
-
-interface PetCard {
-  id?: string;
-  name: string;
-  species: 'dog' | 'cat';
-  speciesLabel: string;
-  city: string;
-  age: string;
-  sex: string;
-  tags: string[];
-  urgent?: boolean;
-  imageHint?: string;
-  imageUrl?: string;
-}
-
-const FALLBACK_PETS: PetCard[] = [
-  { name: 'Luka', species: 'dog', speciesLabel: 'Pas',   city: 'Beograd',    age: '3 god', sex: 'Mužjak', tags: ['Druželjubiv', 'Vakcinisan'],   imageHint: 'luka.jpg' },
-  { name: 'Mia',  species: 'dog', speciesLabel: 'Pas',   city: 'Novi Sad',   age: '5 god', sex: 'Ženka',  tags: ['Sterilisana', 'Sa decom'],     imageHint: 'mia.jpg' },
-  { name: 'Mrva', species: 'cat', speciesLabel: 'Mačka', city: 'Niš',        age: '2 god', sex: 'Ženka',  tags: ['Privremeni dom'], urgent: true, imageHint: 'mrva.jpg' },
-  { name: 'Reks', species: 'dog', speciesLabel: 'Pas',   city: 'Kragujevac', age: '4 god', sex: 'Mužjak', tags: ['Treniran', 'Velika rasa'],     imageHint: 'reks.jpg' },
-  { name: 'Bela', species: 'cat', speciesLabel: 'Mačka', city: 'Beograd',    age: '1 god', sex: 'Ženka',  tags: ['Igračica', 'Vakcinisana'],     imageHint: 'bela.jpg' },
-  { name: 'Argo', species: 'dog', speciesLabel: 'Pas',   city: 'Subotica',   age: '7 god', sex: 'Mužjak', tags: ['Stariji', 'Smiren'], urgent: true, imageHint: 'argo.jpg' },
-  { name: 'Tara', species: 'dog', speciesLabel: 'Pas',   city: 'Beograd',    age: '4 mes', sex: 'Ženka',  tags: ['Štene', 'Mala rasa'],          imageHint: 'tara.jpg' },
-  { name: 'Pufi', species: 'cat', speciesLabel: 'Mačka', city: 'Novi Sad',   age: '6 mes', sex: 'Mužjak', tags: ['Mače', 'Vakcinisan'],          imageHint: 'pufi.jpg' },
-  { name: 'Žuća', species: 'dog', speciesLabel: 'Pas',   city: 'Niš',        age: '2 god', sex: 'Mužjak', tags: ['Aktivan', 'Sa drugim psima'],  imageHint: 'zuca.jpg' },
-  { name: 'Sara', species: 'cat', speciesLabel: 'Mačka', city: 'Beograd',    age: '8 god', sex: 'Ženka',  tags: ['Starija', 'Mirna'],            imageHint: 'sara.jpg' },
-  { name: 'Buca', species: 'dog', speciesLabel: 'Pas',   city: 'Pančevo',    age: '3 god', sex: 'Ženka',  tags: ['Sterilisana', 'Voli decu'],    imageHint: 'buca.jpg' },
-  { name: 'Mrki', species: 'dog', speciesLabel: 'Pas',   city: 'Zrenjanin',  age: '5 god', sex: 'Mužjak', tags: ['Čuvar', 'Velika rasa'],        imageHint: 'mrki.jpg' },
-];
+import { Species } from '../../core/models/api.models';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
+import { ListingCardComponent } from '../../shared/listing-card.component';
+import { ListingCardData, fromAdoption } from '../../shared/listing';
 
 const PAGE_SIZE = 12;
 
 @Component({
   selector: 'app-adoption-list',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, EmptyStateComponent, ListingCardComponent, IconComponent],
   template: `
     <!-- ===================== PAGE HEADER ===================== -->
     <section class="page-header">
       <div class="container">
-        <div class="page-header__inner">
-          <div>
-            <span class="eyebrow eyebrow--inline">
-              <i data-lucide="heart" class="icon--sm"></i>
-              Udomljavanje
-            </span>
-            <h1>Pronađite svog ljubimca.</h1>
-            <p class="lead">
-              Trenutno aktivno <strong>{{ totalLabel() }}</strong> iz cele Srbije. Filtrirajte po vrsti,
-              gradu i potrebi — i napravite prvi korak ka udomljavanju.
-            </p>
-          </div>
-          <div class="page-header__stats">
-            <div class="ph-stat">
-              <span class="ph-stat__num">{{ dogCount() }}</span>
-              <span class="ph-stat__label">pasa traži dom</span>
-            </div>
-            <div class="ph-stat">
-              <span class="ph-stat__num">{{ catCount() }}</span>
-              <span class="ph-stat__label">mačaka traži dom</span>
-            </div>
-            <div class="ph-stat ph-stat--urgent">
-              <span class="ph-stat__num">{{ urgentCount() }}</span>
-              <span class="ph-stat__label">urgentnih slučajeva</span>
-            </div>
-          </div>
-        </div>
+        <span class="ui-eyebrow">Udomljavanje</span>
+        <h1>Pronađite svog ljubimca.</h1>
+        <p class="lead">
+          Psi i mačke iz cele Srbije koji traže dom.
+          @if (!loading() && !error() && listings().length > 0) {
+            Trenutno aktivnih oglasa: <strong>{{ listings().length }}</strong>.
+          }
+        </p>
       </div>
     </section>
 
     <!-- ===================== TOOLBAR ===================== -->
     <section class="toolbar-bar">
-      <div class="container">
-        <div class="toolbar">
-          <div class="toolbar__filters">
+      <div class="container toolbar">
+        <div class="toolbar__filters" role="group" aria-label="Vrsta životinje">
+          @for (opt of speciesOptions; track opt.label) {
             <button
-              class="filter-chip"
-              [class.is-active]="speciesFilter() === 'dog'"
-              (click)="setSpecies('dog')"
-            >
-              <i data-lucide="dog"></i> Psi
-            </button>
+              type="button"
+              class="ui-tab"
+              [attr.aria-pressed]="speciesFilter() === opt.value"
+              (click)="setSpecies(opt.value)"
+            >{{ opt.label }}</button>
+          }
+          @if (city(); as c) {
             <button
-              class="filter-chip"
-              [class.is-active]="speciesFilter() === 'cat'"
-              (click)="setSpecies('cat')"
+              type="button"
+              class="ui-tab city-chip"
+              aria-pressed="true"
+              [attr.aria-label]="'Ukloni filter za grad ' + c"
+              (click)="clearCity()"
             >
-              <i data-lucide="cat"></i> Mačke
+              <app-icon name="pin" [size]="16" />
+              {{ c }}
+              <app-icon name="x" [size]="16" />
             </button>
-            <span class="toolbar__divider"></span>
-            <button class="filter-chip filter-chip--select" disabled>
-              <i data-lucide="map-pin"></i> Bilo koji grad
-              <i data-lucide="chevron-down"></i>
-            </button>
-            <button class="filter-chip filter-chip--select" disabled>
-              Uzrast: bilo koji <i data-lucide="chevron-down"></i>
-            </button>
-            <button class="filter-chip filter-chip--select" disabled>
-              Pol: bilo koji <i data-lucide="chevron-down"></i>
-            </button>
-            <button
-              class="filter-chip filter-chip--urgent"
-              [class.is-active]="urgentOnly()"
-              (click)="toggleUrgent()"
-            >
-              <i data-lucide="alert-triangle"></i> Samo hitno
-            </button>
-          </div>
-          <div class="toolbar__sort">
-            <span class="toolbar__sort-label">Sortiraj:</span>
-            <button class="filter-chip filter-chip--select" disabled>
-              Najnoviji prvi <i data-lucide="chevron-down"></i>
-            </button>
-          </div>
+          }
         </div>
-        <div class="toolbar__meta">
-          <span><strong>{{ filtered().length }}</strong> oglasa{{ pagedRangeLabel() }}</span>
-          <a (click)="resetFilters()" class="toolbar__clear" role="button" tabindex="0">Resetuj filtere</a>
-        </div>
+        @if (!loading() && listings().length > 0) {
+          <span class="toolbar__meta">{{ listings().length }} oglasa{{ pagedRangeLabel() }}</span>
+        }
       </div>
     </section>
 
@@ -132,50 +67,35 @@ const PAGE_SIZE = 12;
       <div class="container">
         @if (loading()) {
           <p class="empty">Učitavanje…</p>
+        } @else if (error()) {
+          <app-empty-state
+            icon="alert"
+            title="Oglasi trenutno nisu dostupni"
+            text="Nismo uspeli da učitamo oglase. Proverite vezu i pokušajte ponovo."
+          >
+            <button type="button" class="ui-btn ui-btn--outline" (click)="load()">Pokušaj ponovo</button>
+          </app-empty-state>
         } @else if (paged().length === 0) {
-          <p class="empty">Nema oglasa koji odgovaraju filterima.</p>
+          <app-empty-state
+            icon="heart"
+            title="Još nema oglasa za udomljavanje"
+            [text]="emptyText()"
+          >
+            @if (speciesFilter() || city()) {
+              <button type="button" class="ui-btn ui-btn--outline" (click)="showAll()">Prikaži sve</button>
+            }
+          </app-empty-state>
         } @else {
-          <div class="pets-grid pets-grid--lg">
-            @for (p of paged(); track p.name + p.city) {
-              <a [routerLink]="p.id ? ['/udomi', p.id] : ['/udomi']" class="pet-card">
-                <div class="pet-card__media">
-                  <span class="pet-card__species">
-                    <i [attr.data-lucide]="p.species" style="font-size: 0.95rem;"></i>
-                    {{ p.speciesLabel }}
-                  </span>
-                  @if (p.urgent) {
-                    <span class="pet-card__urgency">Hitno</span>
-                  }
-                  @if (p.imageUrl) {
-                    <img [src]="p.imageUrl" [alt]="p.name" class="pet-card__img" />
-                  } @else {
-                    <span class="pet-card__placeholder-text">[ {{ p.imageHint }} ]</span>
-                  }
-                </div>
-                <div class="pet-card__body">
-                  <h3>{{ p.name }}</h3>
-                  <p class="pet-card__meta">
-                    {{ p.city }}<span class="dot"></span>{{ p.age }}<span class="dot"></span>{{ p.sex }}
-                  </p>
-                  <div class="pet-card__tags">
-                    @for (t of p.tags; track t) {
-                      <span class="pet-tag">{{ t }}</span>
-                    }
-                  </div>
-                </div>
-              </a>
+          <div class="pets-grid">
+            @for (p of paged(); track p.id) {
+              <app-listing-card [listing]="p" />
             }
           </div>
 
           @if (totalPages() > 1) {
             <nav class="pagination" aria-label="Stranice">
-              <button
-                class="page-btn"
-                [class.is-disabled]="page() === 1"
-                [disabled]="page() === 1"
-                (click)="prevPage()"
-              >
-                <i data-lucide="arrow-left" class="icon--sm"></i> Prethodna
+              <button type="button" class="page-btn" [disabled]="page() === 1" (click)="prevPage()">
+                Prethodna
               </button>
               <div class="page-numbers">
                 @for (n of pageNumbers(); track $index) {
@@ -183,20 +103,17 @@ const PAGE_SIZE = 12;
                     <span class="page-ellipsis">…</span>
                   } @else {
                     <button
+                      type="button"
                       class="page-num"
                       [class.is-active]="n === page()"
+                      [attr.aria-current]="n === page() ? 'page' : null"
                       (click)="goToPage(+n)"
                     >{{ n }}</button>
                   }
                 }
               </div>
-              <button
-                class="page-btn"
-                [class.is-disabled]="page() === totalPages()"
-                [disabled]="page() === totalPages()"
-                (click)="nextPage()"
-              >
-                Sledeća <i data-lucide="arrow-right" class="icon--sm"></i>
+              <button type="button" class="page-btn" [disabled]="page() === totalPages()" (click)="nextPage()">
+                Sledeća
               </button>
             </nav>
           }
@@ -210,42 +127,29 @@ const PAGE_SIZE = 12;
         <div class="help-strip">
           <div>
             <h2>Niste sigurni odakle da počnete?</h2>
-            <p>Pročitajte naš vodič za udomitelje — od prve posete azilu do prvog dana kod kuće.</p>
+            <p>Pogledajte kako Šapko radi i šta da pitate pre nego što udomite ljubimca.</p>
           </div>
           <div class="help-strip__actions">
-            <a href="#" class="btn btn--ghost">Vodič za udomitelje</a>
-            <a routerLink="/" fragment="kako" class="btn">Kako Šapko radi</a>
+            <a routerLink="/kako-radi" class="ui-btn ui-btn--primary">Kako Šapko radi</a>
           </div>
         </div>
       </div>
     </section>
-
   `,
   styles: [`
     :host { display: block; }
-    .container { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
     section.block { padding: 4.5rem 0; }
     section.block--tight-top { padding-top: 2rem; }
 
     /* ===== Page header ===== */
     .page-header {
-      background:
-        radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--primary) 14%, transparent) 0%, transparent 60%),
-        radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--primary) 10%, transparent) 0%, transparent 50%),
-        var(--bg-base);
-      padding: 2.5rem 1.5rem 2rem;
+      padding: 2.5rem 0 2rem;
       border-bottom: 1px solid var(--border);
-      transition: background 0.6s ease;
-    }
-    .page-header__inner {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
-      gap: 2.5rem;
-      align-items: end;
     }
     .page-header h1 {
       font-size: clamp(2rem, 4vw, 2.8rem);
-      margin: 0.6rem 0 0.6rem;
+      margin: 0.6rem 0;
       letter-spacing: -0.025em;
       text-wrap: balance;
     }
@@ -253,212 +157,31 @@ const PAGE_SIZE = 12;
       margin: 0;
       color: var(--text-muted);
       font-size: 1.02rem;
-      max-width: 540px;
+      max-width: 560px;
     }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      padding: 0.3rem 0.8rem;
-      background: var(--primary-soft-bg);
-      color: var(--primary-hover);
-      border: 1px solid var(--primary-soft-border);
-      border-radius: var(--radius-pill);
-      font-size: 0.72rem; font-weight: 600;
-      letter-spacing: 0.08em; text-transform: uppercase;
-    }
-    .eyebrow [data-lucide] { width: 0.95rem; height: 0.95rem; }
-    .page-header__stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.6rem;
-    }
-    .ph-stat {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 0.85rem 1rem;
-      text-align: center;
-    }
-    .ph-stat__num {
-      display: block;
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: var(--primary);
-      letter-spacing: -0.02em;
-      line-height: 1;
-    }
-    .ph-stat__label {
-      display: block;
-      margin-top: 0.3rem;
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
-    .ph-stat--urgent .ph-stat__num { color: var(--urgent); }
 
     /* ===== Toolbar ===== */
     .toolbar-bar {
       background: var(--bg-card);
       border-bottom: 1px solid var(--border);
-      padding: 1rem 1.5rem 0.75rem;
-      position: sticky;
-      top: 64px;
-      z-index: 20;
+      padding: 0.85rem 0;
     }
     .toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1.25rem;
+      gap: 1rem;
       flex-wrap: wrap;
     }
-    .toolbar__filters {
-      display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
-    }
-    .toolbar__divider {
-      width: 1px; height: 24px; background: var(--border-strong); margin: 0 0.25rem;
-    }
-    .filter-chip {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      padding: 0.45rem 0.85rem;
-      background: var(--bg-base);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-pill);
-      font: inherit; font-size: 0.85rem; font-weight: 500;
-      color: var(--text);
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-    }
-    .filter-chip [data-lucide] { width: 1rem; height: 1rem; }
-    .filter-chip:hover:not([disabled]) {
-      background: var(--bg-card);
-      border-color: var(--border-strong);
-    }
-    .filter-chip[disabled] { opacity: 0.6; cursor: not-allowed; }
-    .filter-chip.is-active {
-      background: var(--primary);
-      color: var(--on-primary);
-      border-color: var(--primary);
-    }
-    .filter-chip--select { background: var(--bg-card); }
-    .filter-chip--urgent {
-      color: var(--urgent);
-      border-color: var(--urgent-soft-border);
-      background: var(--urgent-soft-bg);
-    }
-    .filter-chip--urgent:hover:not([disabled]) {
-      background: #fee2e2;
-      border-color: var(--urgent);
-    }
-    .filter-chip--urgent.is-active {
-      background: var(--urgent);
-      color: #fff;
-      border-color: var(--urgent);
-    }
-    .toolbar__sort {
-      display: inline-flex; align-items: center; gap: 0.5rem;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-    }
-    .toolbar__meta {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-top: 0.65rem; padding-top: 0.65rem;
-      border-top: 1px dashed var(--border);
-      font-size: 0.85rem; color: var(--text-muted);
-    }
-    .toolbar__clear {
-      color: var(--primary);
-      font-weight: 600;
-      cursor: pointer;
-    }
+    .toolbar__filters { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .toolbar__meta { font-size: 0.9rem; color: var(--text-muted); }
+    .city-chip { gap: 6px; }
 
     /* ===== Pets grid ===== */
     .pets-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1rem;
-    }
-    .pet-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-      color: inherit;
-      text-decoration: none;
-      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-      display: flex; flex-direction: column;
-    }
-    .pet-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--primary-soft-border);
-      box-shadow: var(--shadow-md);
-      color: inherit;
-    }
-    .pet-card__media {
-      height: 180px;
-      background: var(--primary-soft-bg);
-      color: var(--primary);
-      display: flex; align-items: center; justify-content: center;
-      position: relative;
-      background-image:
-        repeating-linear-gradient(135deg,
-          transparent 0,
-          transparent 12px,
-          rgba(0,0,0,0.03) 12px,
-          rgba(0,0,0,0.03) 13px);
-    }
-    .pet-card__img {
-      position: absolute; inset: 0;
-      width: 100%; height: 100%;
-      object-fit: cover;
-    }
-    .pet-card__species {
-      position: absolute; top: 0.65rem; left: 0.65rem;
-      background: rgba(255,255,255,0.92);
-      color: var(--primary-hover);
-      border-radius: var(--radius-pill);
-      padding: 0.25rem 0.6rem;
-      font-size: 0.72rem; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 0.3rem;
-      backdrop-filter: blur(4px);
-      z-index: 1;
-    }
-    .pet-card__urgency {
-      position: absolute; top: 0.65rem; right: 0.65rem;
-      background: var(--urgent);
-      color: #fff;
-      border-radius: var(--radius-pill);
-      padding: 0.22rem 0.6rem;
-      font-size: 0.7rem; font-weight: 600;
-      letter-spacing: 0.04em;
-      z-index: 1;
-    }
-    .pet-card__placeholder-text {
-      color: var(--primary-hover);
-      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-      font-size: 0.7rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      opacity: 0.55;
-    }
-    .pet-card__body { padding: 0.85rem 1rem 1rem; flex: 1; display: flex; flex-direction: column; }
-    .pet-card__body h3 { font-size: 1rem; margin: 0 0 0.2rem; letter-spacing: -0.015em; }
-    .pet-card__meta {
-      margin: 0; color: var(--text-muted); font-size: 0.82rem;
-      display: flex; align-items: center; gap: 0.4rem;
-    }
-    .pet-card__meta .dot {
-      width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.5;
-    }
-    .pet-card__tags {
-      margin-top: 0.7rem;
-      display: flex; flex-wrap: wrap; gap: 0.3rem;
-    }
-    .pet-tag {
-      font-size: 0.7rem; font-weight: 500;
-      color: var(--text-muted);
-      padding: 0.2rem 0.55rem;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-pill);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
     }
 
     /* ===== Pagination ===== */
@@ -472,38 +195,29 @@ const PAGE_SIZE = 12;
     }
     .page-btn {
       display: inline-flex; align-items: center; gap: 0.4rem;
-      padding: 0.55rem 1rem;
+      min-height: 44px;
+      padding: 0 1rem;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       font: inherit; font-size: 0.9rem; font-weight: 500;
       color: var(--text);
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
-    .page-btn [data-lucide] { width: 1rem; height: 1rem; }
-    .page-btn:hover:not(.is-disabled):not(:disabled) {
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-    .page-btn.is-disabled,
+    .page-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
     .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .page-numbers { display: inline-flex; align-items: center; gap: 0.3rem; }
     .page-num {
-      min-width: 36px; height: 36px;
+      min-width: 44px; height: 44px;
       border-radius: var(--radius-sm);
       background: transparent;
       border: 1px solid transparent;
       font: inherit; font-size: 0.9rem; font-weight: 500;
       color: var(--text);
       cursor: pointer;
-      transition: background 0.15s;
     }
     .page-num:hover { background: var(--bg-card); }
-    .page-num.is-active {
-      background: var(--primary);
-      color: var(--on-primary);
-    }
+    .page-num.is-active { background: var(--primary); color: var(--on-primary); }
     .page-ellipsis { color: var(--text-muted); padding: 0 0.3rem; }
 
     /* ===== Help strip ===== */
@@ -522,29 +236,6 @@ const PAGE_SIZE = 12;
     .help-strip p { margin: 0; color: var(--text-muted); font-size: 0.95rem; }
     .help-strip__actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-      padding: 0.75rem 1.35rem;
-      background: var(--primary);
-      color: var(--on-primary);
-      border: none;
-      border-radius: var(--radius-sm);
-      font: inherit; font-size: 0.95rem; font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background 0.15s, transform 0.15s;
-    }
-    .btn:hover { background: var(--primary-hover); color: var(--on-primary); }
-    .btn--ghost {
-      background: transparent;
-      color: var(--primary);
-      box-shadow: inset 0 0 0 1.5px var(--primary-soft-border);
-    }
-    .btn--ghost:hover {
-      background: var(--primary-soft-bg);
-      color: var(--primary-hover);
-    }
-
     .empty {
       text-align: center;
       color: var(--text-muted);
@@ -552,67 +243,56 @@ const PAGE_SIZE = 12;
       font-size: 1rem;
     }
 
-    .btn--lg { padding: 0.95rem 1.7rem; font-size: 1rem; }
-
     /* ===== Responsive ===== */
     @media (max-width: 980px) {
-      .pets-grid--lg { grid-template-columns: repeat(2, 1fr); }
-      .page-header__inner { grid-template-columns: 1fr; gap: 1.5rem; }
-      .toolbar-bar { position: static; }
+      .pets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 560px) {
-      .pets-grid--lg { grid-template-columns: 1fr; }
-      .page-header__stats { grid-template-columns: 1fr; }
+    @media (max-width: 640px) {
+      .container { padding: 0 20px; }
+      .pets-grid { gap: 12px; }
+      .help-strip { padding: 1.25rem; }
     }
   `],
 })
-export class AdoptionListComponent implements AfterViewInit {
+export class AdoptionListComponent {
   private svc = inject(AdoptionService);
-  theme = inject(ThemeService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
+  /** City from `?grad=` (set by the home page search); stays in sync with the URL. */
+  readonly city = toSignal(
+    this.route.queryParamMap.pipe(map((p) => p.get('grad')?.trim() || undefined)),
+    { initialValue: this.route.snapshot.queryParamMap.get('grad')?.trim() || undefined },
+  );
+
+  readonly speciesOptions: { label: string; value: Species | undefined }[] = [
+    { label: 'Svi', value: undefined },
+    { label: 'Psi', value: 'dog' },
+    { label: 'Mačke', value: 'cat' },
+  ];
 
   loading = signal(true);
-  private fetched = signal<PetCard[]>(FALLBACK_PETS);
-
-  speciesFilter = signal<PetType | undefined>(undefined);
-  urgentOnly = signal(false);
+  error = signal(false);
+  listings = signal<ListingCardData[]>([]);
+  speciesFilter = signal<Species | undefined>(undefined);
   page = signal(1);
+  private loadSub?: Subscription;
 
-  // Default the chip filter to whichever species the theme chose, but allow manual override.
   constructor() {
-    // Nav theme toggle (Psi/Mačke) mirrors into the chip filter.
-    effect(() => {
-      const t = this.theme.petType();
-      if (this.speciesFilter() !== t) this.speciesFilter.set(t);
-    });
-    // Refetch listings whenever the chip filter changes.
+    inject(DestroyRef).onDestroy(() => this.loadSub?.unsubscribe());
+    // Refetch whenever the species or city filter changes (the API filters by both).
     effect(() => {
       this.speciesFilter();
+      this.city();
       this.load();
     });
-    // Re-render Lucide icons whenever filtered list changes (chip toggles, page changes).
-    effect(() => {
-      this.paged();
-      setTimeout(() => createIcons({ icons }), 0);
-    });
   }
 
-  ngAfterViewInit(): void {
-    setTimeout(() => createIcons({ icons }), 0);
-  }
-
-  filtered = computed(() => {
-    let list = this.fetched();
-    const sp = this.speciesFilter();
-    if (sp) list = list.filter(p => p.species === sp);
-    if (this.urgentOnly()) list = list.filter(p => p.urgent);
-    return list;
-  });
-
-  totalPages = computed(() => Math.max(1, Math.ceil(this.filtered().length / PAGE_SIZE)));
+  totalPages = computed(() => Math.max(1, Math.ceil(this.listings().length / PAGE_SIZE)));
 
   paged = computed(() => {
     const start = (this.page() - 1) * PAGE_SIZE;
-    return this.filtered().slice(start, start + PAGE_SIZE);
+    return this.listings().slice(start, start + PAGE_SIZE);
   });
 
   pageNumbers = computed<(number | '…')[]>(() => {
@@ -629,35 +309,35 @@ export class AdoptionListComponent implements AfterViewInit {
     return out;
   });
 
-  // Stats from the loaded set (would come from a /stats endpoint in a future iteration).
-  dogCount = computed(() => this.fetched().filter(p => p.species === 'dog').length);
-  catCount = computed(() => this.fetched().filter(p => p.species === 'cat').length);
-  urgentCount = computed(() => this.fetched().filter(p => p.urgent).length);
-  totalLabel = computed(() => `${this.fetched().length} oglasa`);
-
   pagedRangeLabel = computed(() => {
-    const total = this.filtered().length;
-    if (total === 0) return '';
+    const total = this.listings().length;
+    if (total <= PAGE_SIZE) return '';
     const start = (this.page() - 1) * PAGE_SIZE + 1;
     const end = Math.min(this.page() * PAGE_SIZE, total);
     return ` · prikazano ${start}–${end}`;
   });
 
-  setSpecies(s: PetType | undefined): void {
+  emptyText = computed(() => {
+    const s = this.speciesFilter();
+    const where = this.city() ? ` u gradu ${this.city()}` : '';
+    if (s === 'dog') return `Trenutno nema pasa za udomljavanje${where}. Pogledajte ponovo kasnije.`;
+    if (s === 'cat') return `Trenutno nema mačaka za udomljavanje${where}. Pogledajte ponovo kasnije.`;
+    if (where) return `Trenutno nema oglasa za udomljavanje${where}.`;
+    return 'Kad neko objavi ljubimca za udomljavanje, pojaviće se ovde.';
+  });
+
+  setSpecies(s: Species | undefined): void {
     this.speciesFilter.set(s);
-    if (s === 'dog' || s === 'cat') this.theme.set(s);
     this.page.set(1);
   }
 
-  toggleUrgent(): void {
-    this.urgentOnly.update(v => !v);
-    this.page.set(1);
+  clearCity(): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { grad: null }, queryParamsHandling: 'merge' });
   }
 
-  resetFilters(): void {
-    this.speciesFilter.set(this.theme.petType());
-    this.urgentOnly.set(false);
-    this.page.set(1);
+  showAll(): void {
+    this.setSpecies(undefined);
+    if (this.city()) this.clearCity();
   }
 
   goToPage(n: number): void {
@@ -673,39 +353,22 @@ export class AdoptionListComponent implements AfterViewInit {
     if (this.page() < this.totalPages()) this.goToPage(this.page() + 1);
   }
 
-  private load(): void {
+  load(): void {
     this.loading.set(true);
-    this.svc.list({ species: this.speciesFilter() as Species | undefined }).subscribe({
+    this.error.set(false);
+    // Drop any slower earlier request so it can't overwrite the newer filter's results.
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.svc.list({ species: this.speciesFilter(), city: this.city() }).subscribe({
       next: (rows) => {
-        const cards = rows.map(r => this.toCard(r));
-        this.fetched.set(cards.length ? cards : FALLBACK_PETS);
+        this.listings.set(rows.map(fromAdoption));
         this.loading.set(false);
         this.page.set(1);
       },
       error: () => {
-        this.fetched.set(FALLBACK_PETS);
+        this.listings.set([]);
+        this.error.set(true);
         this.loading.set(false);
       },
     });
-  }
-
-  private toCard(l: AdoptionListing): PetCard {
-    const pet = l.pet;
-    const photoUrl = pet?.photos?.[0]?.url
-      ? (pet.photos[0].url.startsWith('http') ? pet.photos[0].url : `${environment.apiUrl}${pet.photos[0].url}`)
-      : undefined;
-    const tags = [pet?.breed, pet?.size].filter((t): t is string => !!t).slice(0, 2);
-    if (pet?.vaccinated) tags.push('Vakcinisan');
-    return {
-      id: l.id,
-      name: pet?.name ?? '—',
-      species: (pet?.species ?? 'dog') as 'dog' | 'cat',
-      speciesLabel: pet?.species === 'cat' ? 'Mačka' : 'Pas',
-      city: l.city,
-      age: pet?.age_years != null ? `${pet.age_years} god` : '',
-      sex: pet?.sex === 'female' ? 'Ženka' : pet?.sex === 'male' ? 'Mužjak' : '',
-      tags: tags.slice(0, 2),
-      imageUrl: photoUrl,
-    };
   }
 }
