@@ -7,11 +7,11 @@
         Udomite ljubimca, pomozite izgubljenom da se vrati kući ili se javite kad je pomoć hitna. Sve na jednom
         mestu, besplatno.
       </p>
-      <form class="search" role="search" (ngSubmit)="searchCity()">
+      <form class="search" role="search" [formRoot]="searchForm">
         <label class="search-field">
           <app-icon name="pin" />
           <span class="ui-visually-hidden">Grad</span>
-          <input type="text" name="grad" [ngModel]="city()" (ngModelChange)="city.set($event)" placeholder="Vaš grad, npr. Beograd" autocomplete="address-level2" />
+          <input type="text" [formField]="searchForm.city" placeholder="Vaš grad, npr. Beograd" autocomplete="address-level2" />
         </label>
         <button type="submit" class="ui-btn ui-btn--primary">Pogledaj oglase</button>
       </form>

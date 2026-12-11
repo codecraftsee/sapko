@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormField, FormRoot, form } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription, catchError, forkJoin, map, of } from 'rxjs';
 import { Species, UrgentRequest } from '../../core/models/api.models';
@@ -51,7 +51,7 @@ const HELP_BADGE: Record<string, string> = {
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormsModule, IconComponent, ListingCardComponent, EmptyStateComponent],
+  imports: [RouterLink, FormRoot, FormField, IconComponent, ListingCardComponent, EmptyStateComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -88,7 +88,16 @@ export class HomeComponent implements OnInit {
   protected readonly failed = computed(() => this.adoptionFailed() && this.urgentFailed());
   protected readonly kind = signal<KindFilter>('all');
   protected readonly species = signal<SpeciesFilter>('all');
-  protected readonly city = signal('');
+  /** City search (Signal Forms). Submitting opens the adoption list filtered by that city. */
+  private readonly searchModel = signal({ city: '' });
+  protected readonly searchForm = form(this.searchModel, {
+    submission: {
+      action: async () => {
+        this.searchCity();
+        return undefined;
+      },
+    },
+  });
 
   private readonly cards = signal<ListingCardData[]>([]);
   private readonly helpRequests = signal<UrgentRequest[]>([]);
@@ -157,8 +166,8 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  protected searchCity(): void {
-    const grad = this.city().trim();
+  private searchCity(): void {
+    const grad = this.searchModel().city.trim();
     void this.router.navigate(['/udomi'], { queryParams: grad ? { grad } : {} });
   }
 
