@@ -213,13 +213,13 @@ const PAGE_SIZE = 9;
       <div class="container">
         <div class="help-strip help-strip--urgent">
           <div>
-            <h2>Izgubili ste ili pronašli ljubimca?</h2>
-            <p>Prijavite ga odmah. Oglas se pojavljuje na tabli Izgubljeno i nađeno čim ga objavite.</p>
+            <h2>Vašem ljubimcu je potrebna pomoć?</h2>
+            <p>Zatražite krv, pomoć za lečenje, hranu ili smeštaj. Poziv se pojavljuje ovde čim ga objavite.</p>
           </div>
           <div class="help-strip__actions">
-            <a routerLink="/prijavi" class="btn btn--ondark">
+            <a routerLink="/urgentno/novi" class="btn btn--ondark">
               <i data-lucide="megaphone"></i>
-              Prijavi ljubimca
+              Zatraži pomoć
             </a>
           </div>
         </div>

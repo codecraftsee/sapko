@@ -73,5 +73,6 @@ export class ReportHubComponent {
     { link: '/udomi/novi', title: 'Ljubimac za udomljavanje', text: 'Pas ili mačka kojima tražite novi dom.', icon: 'heart', tone: 'adopt' },
     { link: '/prijavi/izgubljen', title: 'Izgubio sam ljubimca', text: 'Opis i mesto gde je poslednji put viđen.', icon: 'search', tone: 'lost' },
     { link: '/prijavi/pronadjen', title: 'Pronašao sam ljubimca', text: 'Da bi vlasnik mogao da ga pronađe.', icon: 'paw', tone: 'found' },
+    { link: '/urgentno/novi', title: 'Potrebna je hitna pomoć', text: 'Krv, lečenje, hrana ili smeštaj.', icon: 'alert', tone: 'urgent' },
   ];
 }

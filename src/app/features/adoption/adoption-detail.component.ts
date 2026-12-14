@@ -1,5 +1,4 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { NgOptimizedImage } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -10,6 +9,8 @@ import { apiMessage, apiStatus } from '../../shared/api-error';
 import { ContactCardComponent } from '../../shared/contact-card.component';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { IconComponent } from '../../shared/icon.component';
+import { PhotoGalleryComponent } from '../../shared/photo-gallery.component';
+import { ShareButtonComponent } from '../../shared/share-button.component';
 import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
 
 interface Fact {
@@ -21,9 +22,9 @@ const SIZE_LABEL = { small: 'Mali', medium: 'Srednji', large: 'Veliki' } as cons
 
 @Component({
   selector: 'app-adoption-detail',
-  imports: [RouterLink, NgOptimizedImage, ContactCardComponent, EmptyStateComponent, IconComponent],
+  imports: [RouterLink, ContactCardComponent, EmptyStateComponent, IconComponent, PhotoGalleryComponent, ShareButtonComponent],
   templateUrl: './adoption-detail.component.html',
-  styleUrl: './adoption-detail.component.scss',
+  styleUrl: '../../shared/post-detail.scss',
 })
 export class AdoptionDetailComponent {
   private readonly adoption = inject(AdoptionService);
@@ -37,15 +38,12 @@ export class AdoptionDetailComponent {
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
   protected readonly failed = signal(false);
-  protected readonly selected = signal(0);
   protected readonly actionError = signal('');
   protected readonly acting = signal(false);
-  protected readonly shared = signal(false);
 
   protected readonly photos = computed(() =>
     (this.listing()?.pet?.photos ?? []).map((p) => resolvePhotoUrl(p.url)).filter((u): u is string => !!u),
   );
-  protected readonly mainPhoto = computed(() => this.photos()[this.selected()] ?? this.photos()[0]);
   protected readonly posted = computed(() => {
     const l = this.listing();
     return l ? relativeTime(l.created_at) : '';
@@ -82,7 +80,6 @@ export class AdoptionDetailComponent {
     try {
       const listing = await firstValueFrom(this.adoption.get(id));
       this.listing.set(listing);
-      this.selected.set(0);
       this.title.setTitle(`${listing.pet?.name ?? 'Udomljavanje'} — Šapko`);
     } catch (e) {
       if (apiStatus(e) === 404) this.notFound.set(true);
@@ -107,21 +104,6 @@ export class AdoptionDetailComponent {
     }
   }
 
-  protected async share(): Promise<void> {
-    const url = window.location.href;
-    const name = this.listing()?.pet?.name ?? 'Ljubimac';
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `${name} traži dom — Šapko`, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        this.shared.set(true);
-        setTimeout(() => this.shared.set(false), 2500);
-      }
-    } catch {
-      // The person closed the share sheet; nothing to do.
-    }
-  }
 }
 
 function years(n: number): string {

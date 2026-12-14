@@ -1,3 +1,5 @@
+// Layout shared by the post detail pages (adoption, urgent help): photos and text on the left,
+// a sticky card with the poster's contact and owner actions on the right.
 :host { display: block; }
 .page { padding-top: 20px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 20px; }
 .back {
@@ -13,32 +15,6 @@
 
 .layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: start; }
 .main { display: flex; flex-direction: column; gap: 36px; }
-
-.gallery { display: flex; flex-direction: column; gap: 12px; }
-.photo {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--bg-subtle);
-  display: block;
-}
-.photo img { object-fit: cover; }
-.placeholder { display: flex; align-items: center; justify-content: center; color: var(--border-strong); }
-.thumbs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-.thumb {
-  position: relative;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  overflow: hidden;
-  aspect-ratio: 1 / 1;
-  cursor: pointer;
-  background: var(--bg-subtle);
-}
-.thumb[aria-pressed="true"] { border-color: var(--primary); }
-.thumb img { object-fit: cover; }
 
 .block { display: flex; flex-direction: column; gap: 14px; }
 .block h2 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
@@ -71,19 +47,6 @@
 .meta { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--text-muted); }
 .divider { height: 1px; background: var(--border); margin: -4px 0; }
 .owner { display: flex; flex-direction: column; gap: 10px; }
-.share {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--primary);
-  font: 600 14px var(--font-body);
-  cursor: pointer;
-  align-self: flex-start;
-}
 .tips {
   background: var(--primary-soft-bg);
   border-radius: var(--radius-lg);
@@ -100,8 +63,6 @@
   .side { position: static; }
   .main { display: contents; }
   .gallery { order: 1; margin: 0 -20px; }
-  .photo { border-radius: 0; aspect-ratio: 4 / 3; }
-  .thumbs { padding: 0 20px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .side { order: 2; }
   .block { order: 3; }
   .card { padding: 20px; }

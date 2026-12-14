@@ -1,5 +1,6 @@
+import { WritableSignal } from '@angular/core';
 import { HttpEvent, HttpEventType, HttpResponse } from '@angular/common/http';
-import { Observable, filter, lastValueFrom, tap } from 'rxjs';
+import { Observable, filter, firstValueFrom, lastValueFrom, tap } from 'rxjs';
 
 export const MAX_PHOTOS = 6;
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -96,4 +97,45 @@ export async function uploadPhotos<T extends { id?: string }>(
     }
   }
   return failed;
+}
+
+export interface PostPhotoApi<T extends { id?: string }> {
+  upload: (file: File) => Observable<HttpEvent<T>>;
+  setCover: (photoId: string) => Observable<unknown>;
+}
+
+export interface SendPhotosResult {
+  failed: number;
+  /** The cover went up after other photos and couldn't be moved back to the front. */
+  coverMisplaced: boolean;
+}
+
+/**
+ * Uploads the picked photos not yet sent to a post, updating `photos` as they go. The API
+ * appends each upload at the end, so when the cover is sent after other photos (a retry after
+ * it failed), it's moved back to the front.
+ */
+export async function sendPostPhotos<T extends { id?: string }>(
+  photos: WritableSignal<PickedPhoto[]>,
+  api: PostPhotoApi<T>,
+): Promise<SendPhotosResult> {
+  const pending = photos().filter((p) => p.status !== 'done');
+  if (!pending.length) return { failed: 0, coverMisplaced: false };
+
+  const coverId = photos()[0]?.id;
+  const coverAfterOthers = pending.some((p) => p.id === coverId) && pending.length < photos().length;
+  const failed = await uploadPhotos(pending, api.upload, (id, patch) =>
+    photos.update((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p))),
+  );
+
+  let coverMisplaced = false;
+  const cover = photos()[0];
+  if (coverAfterOthers && cover?.status === 'done' && cover.serverId) {
+    try {
+      await firstValueFrom(api.setCover(cover.serverId));
+    } catch {
+      coverMisplaced = true;
+    }
+  }
+  return { failed, coverMisplaced };
 }

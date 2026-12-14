@@ -9,7 +9,7 @@ import { PetPayload, PetService } from '../../core/services/pet.service';
 import { ListingCardComponent } from '../../shared/listing-card.component';
 import { ListingCardData } from '../../shared/listing';
 import { PhotoPickerComponent } from '../../shared/photo-picker.component';
-import { PickedPhoto, uploadPhotos } from '../../shared/photos';
+import { PickedPhoto, sendPostPhotos } from '../../shared/photos';
 import { apiMessage } from '../../shared/api-error';
 import { FORM_A11Y } from '../../shared/form-a11y';
 
@@ -36,7 +36,7 @@ const PHONE = /^\+?[\d\s/-]{6,20}$/;
   selector: 'app-adoption-form',
   imports: [RouterLink, FormRoot, FormField, FORM_A11Y, PhotoPickerComponent, ListingCardComponent],
   templateUrl: './adoption-form.component.html',
-  styleUrl: './adoption-form.component.scss',
+  styleUrl: '../../shared/post-form.scss',
 })
 export class AdoptionFormComponent {
   private readonly pets = inject(PetService);
@@ -90,6 +90,8 @@ export class AdoptionFormComponent {
   /** Set once the listing exists, so a retry only re-sends failed photos. */
   protected readonly published = signal<{ listingId: string; petId: string } | null>(null);
   protected readonly failedPhotos = signal(0);
+  /** All photos went up but the cover couldn't be moved to the front. */
+  protected readonly coverMisplaced = signal(false);
   /** Set once the pet exists, so a retry after a failed listing doesn't create a second pet. */
   private createdPetId: string | null = null;
 
@@ -146,8 +148,7 @@ export class AdoptionFormComponent {
   protected async retryPhotos(): Promise<void> {
     const done = this.published();
     if (!done) return;
-    await this.sendPhotos(done.petId);
-    if (this.failedPhotos() === 0) this.openListing();
+    if (await this.sendPhotos(done.petId)) this.openListing();
   }
 
   private async publish(): Promise<undefined> {
@@ -183,8 +184,7 @@ export class AdoptionFormComponent {
       const petId = this.createdPetId;
       const listing = await firstValueFrom(this.adoption.create({ pet_id: petId, city: m.city.trim() }));
       this.published.set({ listingId: listing.id, petId });
-      await this.sendPhotos(petId);
-      if (this.failedPhotos() === 0) this.openListing();
+      if (await this.sendPhotos(petId)) this.openListing();
     } catch (e: unknown) {
       this.error.set(apiMessage(e) ?? 'Objava nije uspela. Proverite internet vezu i pokušajte ponovo.');
     } finally {
@@ -194,34 +194,19 @@ export class AdoptionFormComponent {
     return undefined;
   }
 
-  private async sendPhotos(petId: string): Promise<void> {
-    const pending = this.photos().filter((p) => p.status !== 'done');
-    if (!pending.length) {
-      this.failedPhotos.set(0);
-      return;
-    }
-    // The API appends each upload at the end, so a cover sent after other photos must be moved back to the front.
-    const coverId = this.photos()[0]?.id;
-    const coverAfterOthers = pending.some((p) => p.id === coverId) && pending.length < this.photos().length;
+  /** Resolves true when everything went up cleanly; otherwise the form stays to show what happened. */
+  private async sendPhotos(petId: string): Promise<boolean> {
     this.busy.set(true);
     this.status.set('Šaljem fotografije…');
-    const failed = await uploadPhotos(
-      pending,
-      (file) => this.pets.uploadPhoto(petId, file),
-      (id, patch) => this.photos.update((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p))),
-    );
-    const cover = this.photos()[0];
-    if (coverAfterOthers && cover?.status === 'done' && cover.serverId) {
-      try {
-        await firstValueFrom(this.pets.setCover(petId, cover.serverId));
-      } catch {
-        // Not worth blocking the listing over: the photos are all there, only the order is off.
-        this.error.set('Fotografije su poslate, ali naslovna fotografija nije postavljena.');
-      }
-    }
+    const { failed, coverMisplaced } = await sendPostPhotos(this.photos, {
+      upload: (file) => this.pets.uploadPhoto(petId, file),
+      setCover: (photoId) => this.pets.setCover(petId, photoId),
+    });
     this.failedPhotos.set(failed);
+    this.coverMisplaced.set(coverMisplaced);
     this.busy.set(false);
     this.status.set('');
+    return failed === 0 && !coverMisplaced;
   }
 }
 

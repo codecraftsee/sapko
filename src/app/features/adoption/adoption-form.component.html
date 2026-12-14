@@ -5,12 +5,18 @@
     <p class="lead">Traje par minuta. Oglas kasnije možete zatvoriti iz svog naloga.</p>
   </header>
 
-  @if (published() && failedPhotos() > 0) {
+  @if (published() && (failedPhotos() > 0 || coverMisplaced())) {
     <div class="ui-alert ui-alert--info done" role="status">
       <strong>Oglas je objavljen.</strong>
-      {{ failedPhotos() === 1 ? 'Jedna fotografija nije poslata.' : failedPhotos() + ' fotografije nisu poslate.' }}
+      @if (failedPhotos() > 0) {
+        {{ failedPhotos() === 1 ? 'Jedna fotografija nije poslata.' : failedPhotos() + ' fotografije nisu poslate.' }}
+      } @else {
+        Fotografije su poslate, ali naslovna nije postavljena.
+      }
       <div class="done-actions">
-        <button type="button" class="ui-btn ui-btn--primary" [disabled]="busy()" (click)="retryPhotos()">Pošalji ponovo</button>
+        @if (failedPhotos() > 0) {
+          <button type="button" class="ui-btn ui-btn--primary" [disabled]="busy()" (click)="retryPhotos()">Pošalji ponovo</button>
+        }
         <button type="button" class="ui-btn ui-btn--outline" [disabled]="busy()" (click)="openListing()">Idi na oglas</button>
       </div>
     </div>

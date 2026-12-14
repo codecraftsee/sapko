@@ -1,0 +1,155 @@
+<div class="ui-container page">
+  <header class="head">
+    <a routerLink="/prijavi" class="back">← Nazad</a>
+    <h1>Zatražite hitnu pomoć</h1>
+    <p class="lead">Poziv se odmah pojavljuje na tabli hitnih. Kad dobijete pomoć, zatvorite ga iz svog naloga.</p>
+  </header>
+
+  @if (createdId() && (failedPhotos() > 0 || coverMisplaced())) {
+    <div class="ui-alert ui-alert--info done" role="status">
+      <strong>Poziv je objavljen.</strong>
+      @if (failedPhotos() > 0) {
+        {{ failedPhotos() === 1 ? 'Jedna fotografija nije poslata.' : failedPhotos() + ' fotografije nisu poslate.' }}
+      } @else {
+        Fotografije su poslate, ali naslovna nije postavljena.
+      }
+      <div class="done-actions">
+        @if (failedPhotos() > 0) {
+          <button type="button" class="ui-btn ui-btn--primary" [disabled]="busy()" (click)="retryPhotos()">Pošalji ponovo</button>
+        }
+        <button type="button" class="ui-btn ui-btn--outline" [disabled]="busy()" (click)="openRequest()">Idi na poziv</button>
+      </div>
+    </div>
+  }
+
+  <div class="layout">
+    <form class="form" [formRoot]="f">
+      <section class="ui-form-section">
+        <h2><span class="ui-step">1</span>Šta je potrebno?</h2>
+        <div class="types" role="group" aria-label="Vrsta pomoći">
+          @for (t of types; track t.type) {
+            <button type="button" class="type" [attr.aria-pressed]="f.type().value() === t.type" (click)="setType(t.type)">
+              <span class="type-icon"><app-icon [name]="t.icon" [size]="22" /></span>
+              <strong>{{ t.label }}</strong>
+              <span class="type-hint">{{ t.hint }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="ui-field">
+          <span class="ui-label" id="species-label">Za koga</span>
+          <div class="ui-seg" role="group" aria-labelledby="species-label">
+            @for (o of speciesOptions; track o.value) {
+              <button type="button" [attr.aria-pressed]="f.species().value() === o.value" (click)="setSpecies(o.value)">
+                {{ o.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (f.type().value() === 'blood') {
+          <label class="ui-field blood">
+            <span class="ui-label">Krvna grupa <small>(ako je znate)</small></span>
+            <select class="ui-input" [formField]="f.bloodGroup">
+              @for (g of bloodGroups(); track g.value) {
+                <option [value]="g.value">{{ g.label }}</option>
+              }
+            </select>
+            <span class="ui-hint">Na osnovu nje obaveštavamo donore iz registra kojima krv odgovara.</span>
+          </label>
+        }
+      </section>
+
+      <section class="ui-form-section">
+        <h2><span class="ui-step">2</span>Opis</h2>
+        <label class="ui-field">
+          <span class="ui-label">Naslov</span>
+          <input class="ui-input" type="text" [placeholder]="selectedType().titleExample" [formField]="f.title" />
+          @if (f.title().touched() && f.title().invalid()) {
+            <span class="ui-error">{{ f.title().errors()[0].message }}</span>
+          }
+        </label>
+
+        <label class="ui-field">
+          <span class="ui-label">Opis</span>
+          <textarea class="ui-input" [formField]="f.description"
+                    placeholder="Šta se desilo, šta je tačno potrebno i do kada. Za lečenje navedite veterinarsku ambulantu."></textarea>
+          @if (f.description().touched() && f.description().invalid()) {
+            <span class="ui-error">{{ f.description().errors()[0].message }}</span>
+          } @else {
+            <span class="ui-hint">{{ descriptionLength() }} / 2000</span>
+          }
+        </label>
+
+        <div class="ui-grid-2">
+          <label class="ui-field">
+            <span class="ui-label">Grad</span>
+            <input class="ui-input" type="text" autocomplete="address-level2" [formField]="f.city" />
+            @if (f.city().touched() && f.city().invalid()) {
+              <span class="ui-error">{{ f.city().errors()[0].message }}</span>
+            }
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Potrebno do <small>(nije obavezno)</small></span>
+            <input class="ui-input" type="date" [attr.min]="today()" [formField]="f.deadline" />
+            @if (f.deadline().touched() && f.deadline().invalid()) {
+              <span class="ui-error">{{ f.deadline().errors()[0].message }}</span>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section class="ui-form-section">
+        <h2><span class="ui-step">3</span>Fotografije <small class="optional">(nije obavezno)</small></h2>
+        <app-photo-picker [(photos)]="photos" [disabled]="busy() || !!createdId()" />
+      </section>
+
+      <section class="ui-form-section">
+        <h2><span class="ui-step">4</span>Kontakt</h2>
+        <label class="ui-field">
+          <span class="ui-label">Telefon za ovaj poziv <small>(nije obavezno)</small></span>
+          <input class="ui-input" type="tel" autocomplete="tel" [placeholder]="auth.user()?.phone || '064 123 4567'"
+                 [formField]="f.phone" />
+          @if (f.phone().touched() && f.phone().invalid()) {
+            <span class="ui-error">{{ f.phone().errors()[0].message }}</span>
+          }
+        </label>
+        <p class="ui-hint">
+          Kontakt vide samo prijavljeni korisnici. Ako ostavite prazno, prikazuju se telefon i email sa vašeg naloga.
+        </p>
+      </section>
+
+      <div class="submit">
+        <label class="ui-check">
+          <input type="checkbox" [formField]="f.confirmed" />
+          Potvrđujem da su podaci tačni i da je pomoć zaista potrebna.
+        </label>
+        @if (f.confirmed().touched() && f.confirmed().invalid()) {
+          <span class="ui-error">{{ f.confirmed().errors()[0].message }}</span>
+        }
+        @if (error()) {
+          <p class="ui-alert ui-alert--error" role="alert">{{ error() }}</p>
+        }
+        <div class="actions">
+          <button type="submit" class="ui-btn ui-btn--primary ui-btn--lg" [disabled]="busy() || !!createdId()">
+            {{ busy() ? status() || 'Šaljem…' : 'Objavi poziv' }}
+          </button>
+          <a routerLink="/prijavi" class="ui-btn ui-btn--outline ui-btn--lg">Odustani</a>
+        </div>
+      </div>
+    </form>
+
+    <aside class="aside">
+      <span class="ui-eyebrow muted">Ovako će izgledati</span>
+      <app-listing-card [listing]="preview()" />
+      <div class="tips">
+        <strong>Da biste brže dobili pomoć</strong>
+        <ul>
+          <li>U naslovu recite šta je potrebno i za koga</li>
+          <li>Za krv navedite ambulantu i do kada je potrebna</li>
+          <li>Za lečenje navedite iznos i kako se može pomoći</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>

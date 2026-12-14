@@ -20,25 +20,7 @@
 
     <div class="layout">
       <div class="main">
-        <div class="gallery">
-          @if (mainPhoto(); as src) {
-            <div class="photo">
-              <img [ngSrc]="src" fill priority [alt]="'Fotografija: ' + (l.pet?.name ?? 'ljubimac')" />
-            </div>
-          } @else {
-            <div class="photo placeholder"><app-icon name="paw" [size]="56" /></div>
-          }
-          @if (photos().length > 1) {
-            <div class="thumbs" role="group" aria-label="Fotografije">
-              @for (src of photos(); track src; let i = $index) {
-                <button type="button" class="thumb" [attr.aria-pressed]="selected() === i"
-                        [attr.aria-label]="'Prikaži fotografiju ' + (i + 1)" (click)="selected.set(i)">
-                  <img [ngSrc]="src" fill alt="" />
-                </button>
-              }
-            </div>
-          }
-        </div>
+        <app-photo-gallery class="gallery" [photos]="photos()" [alt]="'Fotografija: ' + (l.pet?.name ?? 'ljubimac')" />
 
         @if (l.pet?.description) {
           <section class="block">
@@ -91,9 +73,7 @@
           }
 
           <div class="divider"></div>
-          <button type="button" class="share" (click)="share()">
-            <app-icon name="share" [size]="18" />{{ shared() ? 'Link je kopiran' : 'Podeli oglas' }}
-          </button>
+          <app-share-button [shareTitle]="(l.pet?.name ?? 'Ljubimac') + ' traži dom — Šapko'" />
         </div>
 
         <div class="tips">

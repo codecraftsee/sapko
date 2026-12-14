@@ -6,10 +6,25 @@ import { MatchSuggestion, Species, UrgentRequest, UrgentStatus, UrgentType } fro
 
 export type UrgentPhoto = UrgentRequest['photos'][number];
 
+/** What the API accepts when a request is created (`UrgentRequestCreate`). */
+export interface UrgentPayload {
+  type: UrgentType;
+  species?: Species;
+  title: string;
+  description: string;
+  city: string;
+  lat?: number;
+  lng?: number;
+  /** ISO date-time. */
+  deadline?: string;
+  contact_phone?: string;
+  extra_data?: Record<string, unknown>;
+}
+
 @Service()
 export class UrgentService {
   private readonly http = inject(HttpClient);
-  private readonly base =`${environment.apiUrl}/api/urgent`;
+  private readonly base = `${environment.apiUrl}/api/urgent`;
 
   list(filters: {
     type?: UrgentType;
@@ -21,7 +36,7 @@ export class UrgentService {
     radius_m?: number;
     since_days?: number;
     limit?: number;
-  } = {}) {
+  } = {}): Observable<UrgentRequest[]> {
     let params = new HttpParams();
     if (filters.type) params = params.set('type', filters.type);
     if (filters.species) params = params.set('species', filters.species);
@@ -40,11 +55,11 @@ export class UrgentService {
     return this.http.get<UrgentRequest[]>(`${this.base}/mine`);
   }
 
-  get(id: string) {
+  get(id: string): Observable<UrgentRequest> {
     return this.http.get<UrgentRequest>(`${this.base}/${id}`);
   }
 
-  create(payload: Partial<UrgentRequest>) {
+  create(payload: UrgentPayload): Observable<UrgentRequest> {
     return this.http.post<UrgentRequest>(this.base, payload);
   }
 

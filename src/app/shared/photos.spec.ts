@@ -1,6 +1,7 @@
+import { signal } from '@angular/core';
 import { HttpEventType, HttpResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { PickedPhoto, rejectReason, uploadPhotos } from './photos';
+import { PickedPhoto, rejectReason, sendPostPhotos, uploadPhotos } from './photos';
 
 const file = (name: string, type: string, size = 10): File => new File([new Uint8Array(size)], name, { type });
 
@@ -53,6 +54,41 @@ describe('photos', () => {
       (id, patch) => states.set(id, { ...states.get(id), ...patch }),
     );
     expect(states.get('a')?.serverId).toBe('srv-1');
+  });
+
+  describe('sendPostPhotos', () => {
+    const api = (covers: string[]) => ({
+      upload: (f: File) => of(new HttpResponse({ status: 201, body: { id: `srv-${f.name}` } })),
+      setCover: (id: string) => {
+        covers.push(id);
+        return of([]);
+      },
+    });
+
+    it('does not reorder when the cover goes up first', async () => {
+      const covers: string[] = [];
+      const photos = signal([picked('a'), picked('b')]);
+      const result = await sendPostPhotos(photos, api(covers));
+      expect(result).toEqual({ failed: 0, coverMisplaced: false });
+      expect(covers).toEqual([]);
+      expect(photos().every((p) => p.status === 'done')).toBe(true);
+    });
+
+    it('moves a re-sent cover back to the front', async () => {
+      const covers: string[] = [];
+      const photos = signal([picked('a', 'error'), picked('b', 'done')]);
+      await sendPostPhotos(photos, api(covers));
+      expect(covers).toEqual(['srv-a.jpg']);
+    });
+
+    it('reports a cover it could not move', async () => {
+      const photos = signal([picked('a', 'error'), picked('b', 'done')]);
+      const result = await sendPostPhotos(photos, {
+        upload: (f: File) => of(new HttpResponse({ status: 201, body: { id: `srv-${f.name}` } })),
+        setCover: () => throwError(() => new Error('network')),
+      });
+      expect(result).toEqual({ failed: 0, coverMisplaced: true });
+    });
   });
 
   it('reports upload progress', async () => {
