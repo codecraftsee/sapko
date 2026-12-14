@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Service, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -7,7 +7,7 @@ import { TokenResponse, User } from '../models/api.models';
 const ACCESS_KEY = 'sapko.access';
 const REFRESH_KEY = 'sapko.refresh';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class AuthService {
   private http = inject(HttpClient);
   private readonly base = environment.apiUrl;
@@ -43,6 +43,11 @@ export class AuthService {
     return this.http
       .post<TokenResponse>(`${this.base}/api/auth/register`, payload)
       .pipe(tap((res) => this.storeTokens(res)));
+  }
+
+  /** Update the logged-in user's name, phone or city (shown as contact on their posts). */
+  updateProfile(payload: { full_name?: string; phone?: string; city?: string }): Observable<User> {
+    return this.http.put<User>(`${this.base}/api/users/me`, payload).pipe(tap((u) => this._user.set(u)));
   }
 
   logout() {

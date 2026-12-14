@@ -1,0 +1,119 @@
+<div class="ui-container page">
+  <header class="head">
+    <h1>Moj nalog</h1>
+    <a routerLink="/prijavi" class="ui-btn ui-btn--primary"><app-icon name="plus" [size]="18" />Objavi oglas</a>
+  </header>
+
+  @if (auth.user(); as u) {
+    <section class="card profile" aria-labelledby="profile-title">
+      <div class="card-head">
+        <h2 id="profile-title">Podaci</h2>
+        @if (!editing()) {
+          <button type="button" class="link-btn" (click)="startEdit()">Izmeni</button>
+        }
+      </div>
+
+      @if (editing()) {
+        <form class="profile-form" [formRoot]="profile">
+          <div class="ui-grid-3">
+            <label class="ui-field">
+              <span class="ui-label">Ime i prezime</span>
+              <input class="ui-input" type="text" autocomplete="name" [formField]="profile.full_name" />
+              @if (profile.full_name().touched() && profile.full_name().invalid()) {
+                <span class="ui-error">{{ profile.full_name().errors()[0].message }}</span>
+              }
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Telefon</span>
+              <input class="ui-input" type="tel" autocomplete="tel" placeholder="064 123 4567" [formField]="profile.phone" />
+              @if (profile.phone().touched() && profile.phone().invalid()) {
+                <span class="ui-error">{{ profile.phone().errors()[0].message }}</span>
+              }
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Grad</span>
+              <input class="ui-input" type="text" autocomplete="address-level2" [formField]="profile.city" />
+              @if (profile.city().touched() && profile.city().invalid()) {
+                <span class="ui-error">{{ profile.city().errors()[0].message }}</span>
+              }
+            </label>
+          </div>
+          @if (profileError()) {
+            <p class="ui-alert ui-alert--error" role="alert">{{ profileError() }}</p>
+          }
+          <div class="row">
+            <button type="submit" class="ui-btn ui-btn--primary" [disabled]="profile().submitting()">Sačuvaj</button>
+            <button type="button" class="ui-btn ui-btn--outline" (click)="editing.set(false)">Odustani</button>
+          </div>
+        </form>
+      } @else {
+        <dl class="facts">
+          <div><dt>Ime</dt><dd>{{ u.full_name || '—' }}</dd></div>
+          <div><dt>Email</dt><dd>{{ u.email }}</dd></div>
+          <div><dt>Telefon</dt><dd>{{ u.phone || '—' }}</dd></div>
+          <div><dt>Grad</dt><dd>{{ u.city || '—' }}</dd></div>
+        </dl>
+        <p class="ui-hint">
+          @if (profileSaved()) {
+            <span role="status">Sačuvano. </span>
+          }
+          Telefon i email vide samo prijavljeni korisnici koji otvore vaš oglas.
+        </p>
+      }
+    </section>
+  }
+
+  <section class="posts" aria-labelledby="posts-title">
+    <h2 id="posts-title">Moji oglasi</h2>
+
+    @if (loading()) {
+      <div class="skeleton" role="status" aria-busy="true"><span class="ui-visually-hidden">Učitavanje oglasa…</span></div>
+    } @else {
+      @if (failed()) {
+        <p class="ui-alert ui-alert--error" role="alert">
+          Deo oglasa nije učitan.
+          <button type="button" class="link-btn" (click)="load()">Pokušaj ponovo</button>
+        </p>
+      }
+      @if (postError()) {
+        <p class="ui-alert ui-alert--error" role="alert">{{ postError() }}</p>
+      }
+      @if (posts().length) {
+        <ul class="list">
+          @for (post of posts(); track post.source + post.id) {
+            <li class="post" [class.is-closed]="!post.open">
+              @if (post.photoUrl) {
+                <img class="thumb" [ngSrc]="post.photoUrl" width="72" height="72" alt="" />
+              } @else {
+                <span class="thumb placeholder"><app-icon name="paw" [size]="24" /></span>
+              }
+              <div class="post-text">
+                <span class="tags">
+                  <span [class]="'ui-badge ui-badge--' + post.kind">{{ post.badge }}</span>
+                  <span class="ui-badge" [class.ui-badge--muted]="!post.open" [class.ui-badge--found]="post.open">{{ post.statusLabel }}</span>
+                </span>
+                @if (post.link) {
+                  <a class="post-title" [routerLink]="post.link">{{ post.title }}</a>
+                } @else {
+                  <strong class="post-title">{{ post.title }}</strong>
+                }
+                <span class="muted">{{ post.meta }}</span>
+              </div>
+              <button type="button" class="ui-btn ui-btn--outline" [disabled]="busyIds().has(post.source + post.id)" (click)="toggle(post)">
+                {{ closeLabel(post) }}
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (!failed()) {
+        <app-empty-state title="Još nemate oglasa" text="Kad nešto objavite, oglas će se pojaviti ovde.">
+          <a routerLink="/prijavi" class="ui-btn ui-btn--primary">Objavi oglas</a>
+        </app-empty-state>
+      }
+    }
+  </section>
+
+  <button type="button" class="ui-btn ui-btn--outline logout" (click)="logout()">
+    <app-icon name="logout" [size]="18" />Odjavi se
+  </button>
+</div>

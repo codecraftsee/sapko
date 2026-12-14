@@ -1,0 +1,150 @@
+<div class="ui-container page">
+  <header class="head">
+    <a routerLink="/prijavi" class="back">← Nazad</a>
+    <h1>Ljubimac za udomljavanje</h1>
+    <p class="lead">Traje par minuta. Oglas kasnije možete zatvoriti iz svog naloga.</p>
+  </header>
+
+  @if (published() && failedPhotos() > 0) {
+    <div class="ui-alert ui-alert--info done" role="status">
+      <strong>Oglas je objavljen.</strong>
+      {{ failedPhotos() === 1 ? 'Jedna fotografija nije poslata.' : failedPhotos() + ' fotografije nisu poslate.' }}
+      <div class="done-actions">
+        <button type="button" class="ui-btn ui-btn--primary" [disabled]="busy()" (click)="retryPhotos()">Pošalji ponovo</button>
+        <button type="button" class="ui-btn ui-btn--outline" [disabled]="busy()" (click)="openListing()">Idi na oglas</button>
+      </div>
+    </div>
+  }
+
+  <div class="layout">
+    <form class="form" [formRoot]="f">
+      <section class="ui-form-section">
+        <h2><span class="ui-step">1</span>Fotografije</h2>
+        <app-photo-picker [(photos)]="photos" [disabled]="busy() || !!published()" />
+      </section>
+
+      <section class="ui-form-section">
+        <h2><span class="ui-step">2</span>O ljubimcu</h2>
+
+        <div class="ui-field">
+          <span class="ui-label" id="species-label">Vrsta</span>
+          <div class="ui-seg" role="group" aria-labelledby="species-label">
+            @for (o of speciesOptions; track o.value) {
+              <button type="button" [attr.aria-pressed]="f.species().value() === o.value" (click)="setSpecies(o.value)">
+                {{ o.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="ui-grid-3">
+          <label class="ui-field">
+            <span class="ui-label">Ime</span>
+            <input class="ui-input" type="text" [formField]="f.name" />
+            @if (f.name().touched() && f.name().invalid()) {
+              <span class="ui-error">{{ f.name().errors()[0].message }}</span>
+            }
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Starost <small>(godine)</small></span>
+            <input class="ui-input" type="text" inputmode="numeric" placeholder="npr. 3" [formField]="f.age" />
+            @if (f.age().touched() && f.age().invalid()) {
+              <span class="ui-error">{{ f.age().errors()[0].message }}</span>
+            }
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Pol</span>
+            <select class="ui-input" [formField]="f.sex">
+              <option value="">Ne znam</option>
+              <option value="male">Mužjak</option>
+              <option value="female">Ženka</option>
+            </select>
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Veličina</span>
+            <select class="ui-input" [formField]="f.size">
+              <option value="">Ne znam</option>
+              <option value="small">Mali (do 10 kg)</option>
+              <option value="medium">Srednji (10–25 kg)</option>
+              <option value="large">Veliki (preko 25 kg)</option>
+            </select>
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Rasa <small>(nije obavezno)</small></span>
+            <input class="ui-input" type="text" placeholder="npr. mešanac" [formField]="f.breed" />
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Grad</span>
+            <input class="ui-input" type="text" autocomplete="address-level2" [formField]="f.city" />
+            @if (f.city().touched() && f.city().invalid()) {
+              <span class="ui-error">{{ f.city().errors()[0].message }}</span>
+            }
+          </label>
+        </div>
+
+        <div class="checks">
+          <label class="ui-check"><input type="checkbox" [formField]="f.vaccinated" />Vakcinisan</label>
+          <label class="ui-check"><input type="checkbox" [formField]="f.neutered" />Kastriran / sterilisan</label>
+        </div>
+
+        <label class="ui-field">
+          <span class="ui-label">Opis</span>
+          <textarea class="ui-input" [formField]="f.description"
+                    placeholder="Karakter, navike, sa kim se slaže, šta mu je potrebno."></textarea>
+          @if (f.description().touched() && f.description().invalid()) {
+            <span class="ui-error">{{ f.description().errors()[0].message }}</span>
+          } @else {
+            <span class="ui-hint">{{ descriptionLength() }} / 1000</span>
+          }
+        </label>
+      </section>
+
+      <section class="ui-form-section">
+        <h2><span class="ui-step">3</span>Kontakt</h2>
+        <label class="ui-field">
+          <span class="ui-label">Telefon <small>(nije obavezno)</small></span>
+          <input class="ui-input" type="tel" autocomplete="tel" placeholder="064 123 4567" [formField]="f.phone" />
+          @if (f.phone().touched() && f.phone().invalid()) {
+            <span class="ui-error">{{ f.phone().errors()[0].message }}</span>
+          }
+        </label>
+        <p class="ui-hint">
+          Telefon i email sa vašeg naloga vide samo prijavljeni korisnici. Broj se čuva na vašem nalogu i važi za sve
+          vaše oglase.
+        </p>
+      </section>
+
+      <div class="submit">
+        <label class="ui-check">
+          <input type="checkbox" [formField]="f.confirmed" />
+          Potvrđujem da su podaci tačni i da je udomljavanje besplatno.
+        </label>
+        @if (f.confirmed().touched() && f.confirmed().invalid()) {
+          <span class="ui-error">{{ f.confirmed().errors()[0].message }}</span>
+        }
+        @if (error()) {
+          <p class="ui-alert ui-alert--error" role="alert">{{ error() }}</p>
+        }
+        <div class="actions">
+          <button type="submit" class="ui-btn ui-btn--primary ui-btn--lg" [disabled]="busy() || !!published()">
+            {{ busy() ? status() || 'Šaljem…' : 'Objavi oglas' }}
+          </button>
+          <a routerLink="/prijavi" class="ui-btn ui-btn--outline ui-btn--lg">Odustani</a>
+        </div>
+      </div>
+    </form>
+
+    <aside class="aside">
+      <span class="ui-eyebrow muted">Ovako će izgledati</span>
+      <app-listing-card [listing]="preview()" />
+      <div class="tips">
+        <strong>Saveti za dobru fotografiju</strong>
+        <ul>
+          <li>Dnevno svetlo, bez blica</li>
+          <li>Ceo ljubimac i jedan krupni plan lica</li>
+          <li>Posebne oznake: fleke, ožiljci, ogrlica</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>

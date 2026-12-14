@@ -68,7 +68,7 @@ describe('listing helpers', () => {
     const card = fromAdoption(listing);
     expect(card.title).toBe('Luka');
     expect(card.meta).toBe('Pas · mužjak · 3 god · Beograd');
-    expect(card.link).toBeUndefined();
+    expect(card.link).toEqual(['/udomi', 'l1']);
   });
 
   it('sorts newest first', () => {

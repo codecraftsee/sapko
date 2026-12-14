@@ -1,0 +1,110 @@
+<div class="ui-container page">
+  <a routerLink="/udomi" class="back"><app-icon name="chevron-left" [size]="18" />Nazad na udomljavanje</a>
+
+  @if (loading()) {
+    <div class="skeleton" role="status" aria-busy="true"><span class="ui-visually-hidden">Učitavanje oglasa…</span></div>
+  } @else if (notFound()) {
+    <app-empty-state icon="search" title="Oglas ne postoji" text="Možda je obrisan ili je link pogrešan.">
+      <a routerLink="/udomi" class="ui-btn ui-btn--primary">Pogledaj ostale ljubimce</a>
+    </app-empty-state>
+  } @else if (failed()) {
+    <app-empty-state icon="alert" title="Oglas trenutno nije dostupan" text="Proverite internet vezu i pokušajte ponovo.">
+      <button type="button" class="ui-btn ui-btn--outline" (click)="load()">Pokušaj ponovo</button>
+    </app-empty-state>
+  } @else if (listing(); as l) {
+    @if (l.status !== 'open') {
+      <p class="ui-alert ui-alert--info" role="status">
+        {{ l.status === 'adopted' ? 'Ovaj ljubimac je udomljen. Hvala svima koji su pomogli!' : 'Ovaj oglas je zatvoren.' }}
+      </p>
+    }
+
+    <div class="layout">
+      <div class="main">
+        <div class="gallery">
+          @if (mainPhoto(); as src) {
+            <div class="photo">
+              <img [ngSrc]="src" fill priority [alt]="'Fotografija: ' + (l.pet?.name ?? 'ljubimac')" />
+            </div>
+          } @else {
+            <div class="photo placeholder"><app-icon name="paw" [size]="56" /></div>
+          }
+          @if (photos().length > 1) {
+            <div class="thumbs" role="group" aria-label="Fotografije">
+              @for (src of photos(); track src; let i = $index) {
+                <button type="button" class="thumb" [attr.aria-pressed]="selected() === i"
+                        [attr.aria-label]="'Prikaži fotografiju ' + (i + 1)" (click)="selected.set(i)">
+                  <img [ngSrc]="src" fill alt="" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        @if (l.pet?.description) {
+          <section class="block">
+            <h2>O ljubimcu</h2>
+            <p class="description">{{ l.pet?.description }}</p>
+          </section>
+        }
+
+        <section class="block">
+          <h2>Osnovni podaci</h2>
+          <dl class="facts">
+            @for (fact of facts(); track fact.label) {
+              <div class="fact"><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
+            }
+          </dl>
+        </section>
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <div class="title-block">
+            <span class="ui-badge ui-badge--adopt">Udomljavanje</span>
+            <h1>{{ l.pet?.name ?? 'Ljubimac' }}</h1>
+            <span class="meta"><app-icon name="pin" [size]="18" />{{ l.city }} · objavljeno {{ posted() }}</span>
+          </div>
+
+          <div class="divider"></div>
+          <app-contact-card [poster]="l.owner" [subjectText]="'Udomljavanje: ' + (l.pet?.name ?? '')" />
+
+          @if (isOwner()) {
+            <div class="divider"></div>
+            <div class="owner">
+              <strong>Upravljanje oglasom</strong>
+              @if (l.status === 'open') {
+                <button type="button" class="ui-btn ui-btn--primary ui-btn--block" [disabled]="acting()" (click)="setStatus('adopted')">
+                  Ljubimac je udomljen
+                </button>
+                <button type="button" class="ui-btn ui-btn--outline ui-btn--block" [disabled]="acting()" (click)="setStatus('closed')">
+                  Zatvori oglas
+                </button>
+              } @else {
+                <button type="button" class="ui-btn ui-btn--outline ui-btn--block" [disabled]="acting()" (click)="setStatus('open')">
+                  Ponovo otvori oglas
+                </button>
+              }
+              @if (actionError()) {
+                <p class="ui-error" role="alert">{{ actionError() }}</p>
+              }
+            </div>
+          }
+
+          <div class="divider"></div>
+          <button type="button" class="share" (click)="share()">
+            <app-icon name="share" [size]="18" />{{ shared() ? 'Link je kopiran' : 'Podeli oglas' }}
+          </button>
+        </div>
+
+        <div class="tips">
+          <strong>Pre nego što se javite</strong>
+          <ul>
+            <li>Udomljavanje je besplatno. Ne plaćajte unapred.</li>
+            <li>Upoznajte ljubimca uživo pre odluke.</li>
+            <li>Pitajte za vakcine i zdravstveni karton.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

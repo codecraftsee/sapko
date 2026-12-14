@@ -84,7 +84,7 @@ export function fromAdoption(listing: AdoptionListing): ListingCardData {
     badge: KIND_LABEL.adopt,
     title: pet?.name ?? 'Ljubimac za udomljavanje',
     meta,
-    // No link until the adoption detail page exists (MVP phase 2); a dead link would bounce to home.
+    link: ['/udomi', listing.id],
     photoUrl: resolvePhotoUrl(pet?.photos?.[0]?.url),
     species: pet?.species,
     createdAt: listing.created_at,

@@ -1,160 +1,77 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component } from '@angular/core';
-import { createIcons, icons } from 'lucide';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent, IconName } from '../../shared/icon.component';
 
+interface PostKind {
+  link: string;
+  title: string;
+  text: string;
+  icon: IconName;
+  tone: 'adopt' | 'lost' | 'found' | 'urgent';
+}
+
+/** "Objavi oglas": pick what kind of post to create. */
 @Component({
   selector: 'app-report-hub',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink],
+  imports: [RouterLink, IconComponent],
   template: `
-    <section class="page-header">
-      <div class="container">
-        <span class="eyebrow">
-          <i data-lucide="plus-circle" class="icon--sm"></i>
-          Novi oglas
-        </span>
-        <h1>Šta želite da objavite?</h1>
-        <p class="lead">
-          Izaberite vrstu oglasa. Objava traje par minuta i oglas je odmah vidljiv.
-        </p>
-      </div>
-    </section>
-
-    <section class="block">
-      <div class="container">
-        <div class="hub-grid">
-          <a routerLink="/prijavi/izgubljen" class="hub-card hub-card--lost">
-            <div class="hub-card__icon"><i data-lucide="search"></i></div>
-            <h3>Izgubio sam ljubimca</h3>
-            <p>Opišite ljubimca i označite na mapi gde je poslednji put viđen.</p>
-            <span class="hub-card__cta">Prijavi izgubljenog <i data-lucide="arrow-right" class="icon--sm"></i></span>
+    <div class="ui-container page">
+      <header class="head">
+        <h1>Šta objavljujete?</h1>
+        <p class="lead">Objava traje par minuta, a oglas je odmah vidljiv svima.</p>
+      </header>
+      <div class="grid">
+        @for (k of kinds; track k.link) {
+          <a class="kind" [routerLink]="k.link">
+            <span class="icon" [class]="'icon tone-' + k.tone"><app-icon [name]="k.icon" [size]="24" /></span>
+            <span class="text">
+              <strong>{{ k.title }}</strong>
+              <span>{{ k.text }}</span>
+            </span>
+            <app-icon name="chevron-right" class="chev" />
           </a>
-          <a routerLink="/prijavi/pronadjen" class="hub-card hub-card--found">
-            <div class="hub-card__icon"><i data-lucide="paw-print"></i></div>
-            <h3>Pronašao sam ljubimca</h3>
-            <p>Prijavite psa ili mačku koje ste našli, da bi vlasnik mogao da ih pronađe.</p>
-            <span class="hub-card__cta">Prijavi pronađenog <i data-lucide="arrow-right" class="icon--sm"></i></span>
-          </a>
-        </div>
-
-        <div class="hub-aside">
-          <i data-lucide="info"></i>
-          <div>
-            <p>Objavljivanje oglasa za udomljavanje i za hitnu pomoć (krv, lečenje, hrana) još nije dostupno.</p>
-          </div>
-        </div>
+        }
       </div>
-    </section>
+    </div>
   `,
   styles: [`
     :host { display: block; }
-    .container { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
-    section.block { padding: 3rem 0 5rem; }
-    .page-header {
-      background:
-        radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--primary) 14%, transparent) 0%, transparent 60%),
-        var(--bg-base);
-      padding: 2.5rem 1.5rem 2rem;
-      border-bottom: 1px solid var(--border);
-    }
-    .page-header h1 {
-      font-size: clamp(2rem, 4vw, 2.6rem);
-      margin: 0.6rem 0;
-      letter-spacing: -0.025em;
-      text-wrap: balance;
-    }
-    .page-header .lead {
-      margin: 0; color: var(--text-muted);
-      font-size: 1.02rem; max-width: 600px;
-    }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      padding: 0.3rem 0.8rem;
-      background: var(--primary-soft-bg);
-      color: var(--primary-hover);
-      border: 1px solid var(--primary-soft-border);
-      border-radius: var(--radius-pill);
-      font-size: 0.72rem; font-weight: 600;
-      letter-spacing: 0.08em; text-transform: uppercase;
-    }
-    .eyebrow [data-lucide] { width: 0.95rem; height: 0.95rem; }
-
-    .hub-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.25rem;
-      max-width: 820px;
-      margin: 0 auto;
-    }
-    .hub-card {
+    .page { padding-top: 40px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 28px; max-width: 880px; }
+    .head h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.5rem); letter-spacing: -0.03em; }
+    .lead { margin: 0; font-size: 17px; color: var(--text-muted); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .kind {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 22px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 1.75rem;
-      color: inherit; text-decoration: none;
-      display: flex; flex-direction: column; gap: 0.6rem;
-      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      color: var(--text);
+      text-decoration: none;
     }
-    .hub-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-md);
-      color: inherit;
-    }
-    .hub-card--adopt:hover { border-color: var(--primary); }
-    .hub-card--lost:hover { border-color: #2563eb; }
-    .hub-card--found:hover { border-color: #16a34a; }
-    .hub-card__icon {
-      width: 48px; height: 48px;
-      border-radius: var(--radius-md);
-      display: flex; align-items: center; justify-content: center;
-      background: var(--primary-soft-bg);
-      color: var(--primary);
-      margin-bottom: 0.4rem;
-    }
-    .hub-card--lost .hub-card__icon {
-      background: color-mix(in srgb, #2563eb 12%, transparent);
-      color: #2563eb;
-    }
-    .hub-card--found .hub-card__icon {
-      background: color-mix(in srgb, #16a34a 14%, transparent);
-      color: #16a34a;
-    }
-    .hub-card__icon [data-lucide] { width: 1.5rem; height: 1.5rem; }
-    .hub-card h3 { margin: 0; font-size: 1.2rem; letter-spacing: -0.015em; }
-    .hub-card p { margin: 0; font-size: 0.92rem; color: var(--text-muted); line-height: 1.5; }
-    .hub-card__cta {
-      margin-top: auto; padding-top: 0.6rem;
-      font-weight: 600; font-size: 0.92rem;
-      color: var(--primary);
-      display: inline-flex; align-items: center; gap: 0.35rem;
-    }
-    .hub-card--lost .hub-card__cta { color: #2563eb; }
-    .hub-card--found .hub-card__cta { color: #16a34a; }
-    .hub-card__cta [data-lucide] { width: 0.95rem; height: 0.95rem; }
-
-    .hub-aside {
-      margin: 2.5rem auto 0;
-      max-width: 820px;
-      display: flex; align-items: flex-start; gap: 0.7rem;
-      padding: 1rem 1.25rem;
-      background: var(--bg-card);
-      border: 1px dashed var(--border-strong);
-      border-radius: var(--radius-md);
-      color: var(--text-muted);
-      font-size: 0.9rem;
-    }
-    .hub-aside [data-lucide] { width: 1.1rem; height: 1.1rem; color: var(--primary); flex-shrink: 0; margin-top: 0.15rem; }
-    .hub-aside p { margin: 0; }
-    .hub-aside p + p { margin-top: 0.4rem; }
-    .hub-aside a { color: var(--primary); font-weight: 600; }
-
-    @media (max-width: 900px) {
-      .hub-grid { grid-template-columns: 1fr; }
+    .kind:hover { color: var(--text); border-color: var(--border-strong); box-shadow: var(--shadow-lg); }
+    .text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+    .text strong { font-size: 18px; }
+    .text span { font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+    .icon { width: 52px; height: 52px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+    .tone-adopt { background: var(--primary-soft-bg); color: #92400E; }
+    .tone-lost { background: var(--lost-soft-bg); color: #1D4ED8; }
+    .tone-found { background: var(--found-soft-bg); color: #15803D; }
+    .tone-urgent { background: var(--urgent-soft-bg); color: #B91C1C; }
+    .chev { color: var(--text-muted); }
+    @media (max-width: 720px) {
+      .page { padding-top: 24px; padding-bottom: 32px; }
+      .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .kind { padding: 16px; }
     }
   `],
 })
-export class ReportHubComponent implements AfterViewInit {
-  ngAfterViewInit(): void {
-    setTimeout(() => createIcons({ icons }), 0);
-  }
+export class ReportHubComponent {
+  protected readonly kinds: PostKind[] = [
+    { link: '/udomi/novi', title: 'Ljubimac za udomljavanje', text: 'Pas ili mačka kojima tražite novi dom.', icon: 'heart', tone: 'adopt' },
+    { link: '/prijavi/izgubljen', title: 'Izgubio sam ljubimca', text: 'Opis i mesto gde je poslednji put viđen.', icon: 'search', tone: 'lost' },
+    { link: '/prijavi/pronadjen', title: 'Pronašao sam ljubimca', text: 'Da bi vlasnik mogao da ga pronađe.', icon: 'paw', tone: 'found' },
+  ];
 }

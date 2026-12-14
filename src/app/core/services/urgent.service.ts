@@ -1,12 +1,15 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { Service, inject } from '@angular/core';
+import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { MatchSuggestion, Species, UrgentRequest, UrgentStatus, UrgentType } from '../models/api.models';
 
-@Injectable({ providedIn: 'root' })
+export type UrgentPhoto = UrgentRequest['photos'][number];
+
+@Service()
 export class UrgentService {
-  private http = inject(HttpClient);
-  private base = `${environment.apiUrl}/api/urgent`;
+  private readonly http = inject(HttpClient);
+  private readonly base =`${environment.apiUrl}/api/urgent`;
 
   list(filters: {
     type?: UrgentType;
@@ -17,6 +20,7 @@ export class UrgentService {
     near_lng?: number;
     radius_m?: number;
     since_days?: number;
+    limit?: number;
   } = {}) {
     let params = new HttpParams();
     if (filters.type) params = params.set('type', filters.type);
@@ -27,7 +31,13 @@ export class UrgentService {
     if (filters.near_lng != null) params = params.set('near_lng', String(filters.near_lng));
     if (filters.radius_m != null) params = params.set('radius_m', String(filters.radius_m));
     if (filters.since_days != null) params = params.set('since_days', String(filters.since_days));
+    if (filters.limit != null) params = params.set('limit', String(filters.limit));
     return this.http.get<UrgentRequest[]>(this.base, { params });
+  }
+
+  /** The logged-in user's requests in any status. */
+  mine(): Observable<UrgentRequest[]> {
+    return this.http.get<UrgentRequest[]>(`${this.base}/mine`);
   }
 
   get(id: string) {
@@ -36,6 +46,32 @@ export class UrgentService {
 
   create(payload: Partial<UrgentRequest>) {
     return this.http.post<UrgentRequest>(this.base, payload);
+  }
+
+  update(
+    id: string,
+    payload: Partial<Pick<UrgentRequest, 'title' | 'description' | 'city' | 'status' | 'contact_phone' | 'lat' | 'lng' | 'deadline'>>,
+  ): Observable<UrgentRequest> {
+    return this.http.put<UrgentRequest>(`${this.base}/${id}`, payload);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  /** Upload one photo; emits HTTP events so callers can show progress. */
+  uploadPhoto(requestId: string, file: File): Observable<HttpEvent<UrgentPhoto>> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<UrgentPhoto>(`${this.base}/${requestId}/photos`, body, { reportProgress: true, observe: 'events' });
+  }
+
+  deletePhoto(requestId: string, photoId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${requestId}/photos/${photoId}`);
+  }
+
+  setCover(requestId: string, photoId: string): Observable<UrgentPhoto[]> {
+    return this.http.post<UrgentPhoto[]>(`${this.base}/${requestId}/photos/${photoId}/cover`, {});
   }
 
   potentialMatches(id: string) {
