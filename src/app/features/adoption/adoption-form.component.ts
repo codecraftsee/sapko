@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { FormField, FormRoot, form, maxLength, pattern, required, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, form, maxLength, pattern, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { Sex, Size, Species } from '../../core/models/api.models';
 import { AdoptionService } from '../../core/services/adoption.service';
@@ -12,6 +12,7 @@ import { PhotoPickerComponent } from '../../shared/photo-picker.component';
 import { PickedPhoto, sendPostPhotos } from '../../shared/photos';
 import { apiMessage } from '../../shared/api-error';
 import { FORM_A11Y } from '../../shared/form-a11y';
+import { requiredText } from '../../shared/validators';
 
 interface AdoptionModel {
   species: Species;
@@ -64,12 +65,12 @@ export class AdoptionFormComponent {
   protected readonly f = form(
     this.model,
     (p) => {
-      required(p.name, { message: 'Unesite ime ljubimca.' });
+      requiredText(p.name, 'Unesite ime ljubimca.');
       maxLength(p.name, 60, { message: 'Ime može imati najviše 60 znakova.' });
       pattern(p.age, /^\d{0,2}$/, { message: 'Unesite broj godina, npr. 3.' });
-      required(p.city, { message: 'Unesite grad.' });
+      requiredText(p.city, 'Unesite grad.');
       maxLength(p.city, 100, { message: 'Najviše 100 znakova.' });
-      required(p.description, { message: 'Opišite ljubimca u par rečenica.' });
+      requiredText(p.description, 'Opišite ljubimca u par rečenica.');
       maxLength(p.description, 1000, { message: 'Opis može imati najviše 1000 znakova.' });
       validate(p.phone, ({ value }) =>
         !value() || PHONE.test(value().trim())

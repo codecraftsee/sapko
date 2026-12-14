@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { FormField, FormRoot, form, maxLength, required, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, form, maxLength, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { BloodGroup, Species } from '../../core/models/api.models';
 import { AuthService } from '../../core/services/auth.service';
@@ -12,6 +12,7 @@ import { ListingCardComponent } from '../../shared/listing-card.component';
 import { ListingCardData } from '../../shared/listing';
 import { PhotoPickerComponent } from '../../shared/photo-picker.component';
 import { PickedPhoto, sendPostPhotos } from '../../shared/photos';
+import { requiredText } from '../../shared/validators';
 import { BLOOD_GROUPS, HELP_TYPE_INFO, HelpType, helpTypeInfo, todayIso } from './help-types';
 
 interface UrgentModel {
@@ -61,11 +62,11 @@ export class UrgentFormComponent {
   protected readonly f = form(
     this.model,
     (p) => {
-      required(p.title, { message: 'Unesite naslov, npr. šta je potrebno i za koga.' });
+      requiredText(p.title, 'Unesite naslov, npr. šta je potrebno i za koga.');
       maxLength(p.title, 120, { message: 'Naslov može imati najviše 120 znakova.' });
-      required(p.description, { message: 'Opišite situaciju i šta je tačno potrebno.' });
+      requiredText(p.description, 'Opišite situaciju i šta je tačno potrebno.');
       maxLength(p.description, 2000, { message: 'Opis može imati najviše 2000 znakova.' });
-      required(p.city, { message: 'Unesite grad.' });
+      requiredText(p.city, 'Unesite grad.');
       maxLength(p.city, 100, { message: 'Najviše 100 znakova.' });
       validate(p.deadline, ({ value }) =>
         !value() || value() >= todayIso() ? undefined : { kind: 'past', message: 'Rok ne može biti u prošlosti.' },

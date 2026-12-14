@@ -25,6 +25,7 @@ const PATHS = {
   'chevron-right': '<path d="m9 5 7 7-7 7"/>',
   'arrow-right': '<path d="M5 12h14M13 6l6 6-6 6"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
+  loader: '<path d="M21 12a9 9 0 1 1-9-9"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
