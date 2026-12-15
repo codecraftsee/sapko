@@ -1,145 +1,117 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormField, FormRoot, email, form, maxLength, minLength, required, validate } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { safeReturnUrl } from '../../core/guards/auth.guard';
+import { apiMessage } from '../../shared/api-error';
+import { FORM_A11Y } from '../../shared/form-a11y';
+
+const PHONE = /^\+?[\d\s/-]{6,20}$/;
 
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, RouterLink],
+  imports: [FormRoot, FormField, FORM_A11Y, RouterLink],
   template: `
-    <div class="auth-card">
+    <div class="ui-auth">
       <h1>Registracija</h1>
-      <form (ngSubmit)="submit()">
-        <label>Email <input type="email" [(ngModel)]="email" name="email" required /></label>
-        <label>Ime i prezime <input [(ngModel)]="fullName" name="fullName" /></label>
-        <label>Grad <input [(ngModel)]="city" name="city" /></label>
-        <label>Telefon <input [(ngModel)]="phone" name="phone" /></label>
-        <label
-          >Lozinka
-          <input type="password" [(ngModel)]="password" name="password" minlength="8" required
-        /></label>
+      <form [formRoot]="f">
+        <label class="ui-field">
+          <span class="ui-label">Email</span>
+          <input class="ui-input" type="email" autocomplete="email" [formField]="f.email" />
+          @if (f.email().touched() && f.email().invalid()) {
+            <span class="ui-error">{{ f.email().errors()[0].message }}</span>
+          }
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Ime i prezime</span>
+          <input class="ui-input" type="text" autocomplete="name" [formField]="f.full_name" />
+          @if (f.full_name().touched() && f.full_name().invalid()) {
+            <span class="ui-error">{{ f.full_name().errors()[0].message }}</span>
+          }
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Grad</span>
+          <input class="ui-input" type="text" autocomplete="address-level2" [formField]="f.city" />
+          @if (f.city().touched() && f.city().invalid()) {
+            <span class="ui-error">{{ f.city().errors()[0].message }}</span>
+          }
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Telefon <small>(nije obavezno)</small></span>
+          <input class="ui-input" type="tel" autocomplete="tel" placeholder="064 123 4567" [formField]="f.phone" />
+          @if (f.phone().touched() && f.phone().invalid()) {
+            <span class="ui-error">{{ f.phone().errors()[0].message }}</span>
+          } @else {
+            <span class="ui-hint">Vide ga samo prijavljeni korisnici na vašim oglasima.</span>
+          }
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Lozinka</span>
+          <input class="ui-input" type="password" autocomplete="new-password" [formField]="f.password" />
+          @if (f.password().touched() && f.password().invalid()) {
+            <span class="ui-error">{{ f.password().errors()[0].message }}</span>
+          } @else {
+            <span class="ui-hint">Najmanje 8 znakova.</span>
+          }
+        </label>
         @if (error()) {
-          <p class="error">{{ error() }}</p>
+          <p class="ui-alert ui-alert--error" role="alert">{{ error() }}</p>
         }
-        <button type="submit" [disabled]="loading()">
-          {{ loading() ? 'Učitavanje…' : 'Registruj se' }}
+        <button type="submit" class="ui-btn ui-btn--primary ui-btn--lg" [disabled]="f().submitting()">
+          {{ f().submitting() ? 'Registrujem…' : 'Registruj se' }}
         </button>
       </form>
-      <p class="alt">Već imate nalog? <a routerLink="/prijava">Prijavite se</a></p>
+      <p class="alt">
+        Već imate nalog? <a routerLink="/prijava" [queryParams]="returnParams()">Prijavite se</a>
+      </p>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styles: [
-    `
-      .auth-card {
-        max-width: 400px;
-        margin: 3rem auto;
-        padding: 2rem;
-        background: var(--color-surface-alt);
-        border-radius: var(--radius-card);
-        border: 1px solid var(--color-border);
-        box-shadow: var(--shadow-card);
-      }
-      h1 {
-        margin: 0 0 1.5rem;
-        font-family: var(--font-display);
-      }
-      label {
-        display: block;
-        margin-bottom: 1rem;
-        font-weight: 500;
-        color: var(--color-text);
-      }
-      input {
-        display: block;
-        width: 100%;
-        padding: 0.6rem;
-        border: 1px solid var(--color-border);
-        border-radius: 6px;
-        margin-top: 0.35rem;
-        background: var(--color-surface);
-        color: var(--color-text);
-        font-family: var(--font-body);
-        transition: border-color 0.2s;
-      }
-      input:focus {
-        outline: none;
-        border-color: var(--color-primary);
-      }
-      button {
-        width: 100%;
-        padding: 0.75rem;
-        background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
-        color: white;
-        border: none;
-        border-radius: var(--radius-card);
-        font-weight: 600;
-        font-family: var(--font-body);
-        cursor: pointer;
-        transition:
-          opacity 0.2s,
-          transform 0.15s;
-      }
-      button:hover {
-        opacity: 0.9;
-        transform: translateY(-1px);
-      }
-      button:active {
-        transform: scale(0.98);
-      }
-      button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-        transform: none;
-      }
-      .error {
-        color: var(--color-primary);
-        font-size: 0.9rem;
-      }
-      .alt {
-        margin-top: 1rem;
-        text-align: center;
-        font-size: 0.9rem;
-        color: var(--color-text-muted);
-      }
-      .alt a {
-        color: var(--color-primary);
-      }
-    `,
-  ],
 })
 export class RegisterComponent {
-  private auth = inject(AuthService);
-  private router = inject(Router);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
-  email = '';
-  password = '';
-  fullName = '';
-  city = '';
-  phone = '';
-  loading = signal(false);
-  error = signal<string | null>(null);
+  private readonly model = signal({ email: '', full_name: '', city: '', phone: '', password: '' });
+  protected readonly f = form(
+    this.model,
+    (p) => {
+      required(p.email, { message: 'Unesite email.' });
+      email(p.email, { message: 'Unesite ispravan email.' });
+      required(p.full_name, { message: 'Unesite ime, da bi ljudi znali ko je objavio oglas.' });
+      maxLength(p.full_name, 100, { message: 'Najviše 100 znakova.' });
+      maxLength(p.city, 100, { message: 'Najviše 100 znakova.' });
+      validate(p.phone, ({ value }) =>
+        !value() || PHONE.test(value().trim()) ? undefined : { kind: 'phone', message: 'Unesite broj telefona, npr. 064 123 4567.' },
+      );
+      required(p.password, { message: 'Unesite lozinku.' });
+      minLength(p.password, 8, { message: 'Lozinka mora imati najmanje 8 znakova.' });
+    },
+    { submission: { action: async () => this.register() } },
+  );
+  protected readonly error = signal<string | null>(null);
+  private readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+  protected readonly returnParams = computed(() => (this.returnUrl ? { returnUrl: this.returnUrl } : {}));
 
-  submit() {
-    this.loading.set(true);
+  private async register(): Promise<undefined> {
     this.error.set(null);
-    this.auth
-      .register({
-        email: this.email,
-        password: this.password,
-        full_name: this.fullName,
-        city: this.city,
-        phone: this.phone,
-      })
-      .subscribe({
-        next: () => {
-          this.auth.loadCurrentUser().subscribe();
-          this.router.navigate(['/']);
-        },
-        error: (e) => {
-          this.error.set(e?.error?.detail ?? 'Greška pri registraciji');
-          this.loading.set(false);
-        },
-      });
+    const m = this.model();
+    try {
+      await firstValueFrom(
+        this.auth.register({
+          email: m.email.trim(),
+          password: m.password,
+          full_name: m.full_name.trim(),
+          city: m.city.trim() || undefined,
+          phone: m.phone.trim() || undefined,
+        }),
+      );
+      this.auth.loadCurrentUser().subscribe();
+      await this.router.navigateByUrl(safeReturnUrl(this.returnUrl));
+    } catch (e) {
+      this.error.set(apiMessage(e) ?? 'Registracija nije uspela. Proverite internet vezu.');
+    }
+    return undefined;
   }
 }

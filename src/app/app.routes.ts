@@ -12,9 +12,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/urgent/urgent-board.component').then((m) => m.UrgentBoardComponent),
   },
   {
-    // Until the help-request detail page lands (MVP phase 2), the report page shows any urgent type.
+    path: 'udomi/novi',
+    title: 'Ljubimac za udomljavanje — Šapko',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/adoption/adoption-form.component').then((m) => m.AdoptionFormComponent),
+  },
+  {
+    path: 'udomi/:id',
+    loadComponent: () => import('./features/adoption/adoption-detail.component').then((m) => m.AdoptionDetailComponent),
+  },
+  {
+    path: 'urgentno/novi',
+    title: 'Zatražite hitnu pomoć — Šapko',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/urgent/urgent-form.component').then((m) => m.UrgentFormComponent),
+  },
+  {
+    // Lost/found reports opened here are sent on to /izgubljeno-nadjeno/:id.
     path: 'urgentno/:id',
-    loadComponent: () => import('./features/reports/report-detail.component').then((m) => m.ReportDetailComponent),
+    loadComponent: () => import('./features/urgent/urgent-detail.component').then((m) => m.UrgentDetailComponent),
   },
   {
     path: 'izgubljeno-nadjeno',
@@ -44,10 +60,8 @@ export const routes: Routes = [
     data: { kind: 'found' },
     loadComponent: () => import('./features/reports/report-form.component').then((m) => m.ReportFormComponent),
   },
-  {
-    path: 'prijavi/udomi',
-    redirectTo: 'moj-nalog',
-  },
+  { path: 'prijavi/udomi', redirectTo: 'udomi/novi', pathMatch: 'full' },
+  { path: 'prijavi/hitno', redirectTo: 'urgentno/novi', pathMatch: 'full' },
   {
     path: 'donori',
     loadComponent: () => import('./features/donors/donors-info.component').then((m) => m.DonorsInfoComponent),

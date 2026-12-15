@@ -2,16 +2,11 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UrgentService } from '../../core/services/urgent.service';
 import { AuthService } from '../../core/services/auth.service';
-import { MatchSuggestion, UrgentRequest, UrgentType } from '../../core/models/api.models';
+import { MatchSuggestion, UrgentRequest } from '../../core/models/api.models';
 import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
+import { isHelpType } from '../urgent/help-types';
 
-const HELP_LABEL: Partial<Record<UrgentType, string>> = {
-  blood: 'Krv',
-  medical_fundraising: 'Lečenje',
-  food_donation: 'Hrana',
-  other: 'Hitna pomoć',
-};
-
+/** One lost or found report, with possible matches. Calls for help have their own page at /urgentno/:id. */
 @Component({
   selector: 'app-report-detail',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -19,25 +14,21 @@ const HELP_LABEL: Partial<Record<UrgentType, string>> = {
   template: `
     <section class="page-header" [class.is-lost]="report()?.type === 'lost_pet'" [class.is-found]="report()?.type === 'injured_stray'">
       <div class="container">
-        @if (isLostFound() || !report()) {
-          <a routerLink="/izgubljeno-nadjeno" class="back-link">
-            <i class="ph ph-arrow-left"></i> Nazad na Izgubljeno i nađeno
-          </a>
-        } @else {
-          <a routerLink="/urgentno" class="back-link">
-            <i class="ph ph-arrow-left"></i> Nazad na hitne pozive
-          </a>
-        }
+        <a routerLink="/izgubljeno-nadjeno" class="back-link">
+          <i class="ph ph-arrow-left"></i> Nazad na Izgubljeno i nađeno
+        </a>
         @if (loading()) {
           <p class="muted">Učitavanje…</p>
+        } @else if (helpRequestId(); as helpId) {
+          <p class="muted">Ovo je poziv za hitnu pomoć. <a [href]="'/urgentno/' + helpId">Otvorite poziv</a></p>
         } @else if (!report()) {
           <p class="muted">Oglas nije pronađen.</p>
         } @else {
           <span class="eyebrow">
-            @switch (report()!.type) {
-              @case ('lost_pet')      { <i class="ph-fill ph-magnifying-glass"></i> Izgubljen }
-              @case ('injured_stray') { <i class="ph-fill ph-paw-print"></i> Pronađen }
-              @default                { {{ helpLabel() }} }
+            @if (report()!.type === 'lost_pet') {
+              <i class="ph-fill ph-magnifying-glass"></i> Izgubljen
+            } @else {
+              <i class="ph-fill ph-paw-print"></i> Pronađen
             }
             · {{ statusLabel() }}
           </span>
@@ -52,7 +43,7 @@ const HELP_LABEL: Partial<Record<UrgentType, string>> = {
       </div>
     </section>
 
-    @if (report() && report()!.status !== 'resolved' && isLostFound()) {
+    @if (report() && report()!.status !== 'resolved') {
       <section class="block">
         <div class="container container--narrow">
           <h2 class="section-title">
@@ -125,11 +116,7 @@ const HELP_LABEL: Partial<Record<UrgentType, string>> = {
             <i class="ph-fill ph-heart-straight"></i>
             <div>
               <h3>Oglas je rešen</h3>
-              @if (isLostFound()) {
-                <p>Ljubimac je spojen sa vlasnikom. Hvala što ste pomogli.</p>
-              } @else {
-                <p>Pomoć je pronađena. Hvala što ste pomogli.</p>
-              }
+              <p>Ljubimac je spojen sa vlasnikom. Hvala što ste pomogli.</p>
             </div>
           </div>
         </div>
@@ -318,22 +305,16 @@ export class ReportDetailComponent implements OnInit {
 
   acting = signal<string | null>(null);
   errorMsg = signal('');
+  /** A call for help opened here whose own page couldn't be opened; the template links to it. */
+  helpRequestId = signal<string | null>(null);
+  /** Counts loads, so a reply for a report the user has already left is ignored. Never rendered. */
+  private load = 0;
 
   isLoggedIn = computed(() => this.auth.isLoggedIn());
 
-  isLostFound = computed(() => {
-    const t = this.report()?.type;
-    return t === 'lost_pet' || t === 'injured_stray';
-  });
-
-  helpLabel = computed(() => {
-    const t = this.report()?.type;
-    return (t && HELP_LABEL[t]) ?? 'Oglas';
-  });
-
   statusLabel = computed(() => {
     const s = this.report()?.status;
-    if (s === 'resolved') return this.isLostFound() ? 'Spojen' : 'Rešen';
+    if (s === 'resolved') return 'Spojen';
     if (s === 'closed') return 'Zatvoren';
     return 'Otvoren';
   });
@@ -355,30 +336,58 @@ export class ReportDetailComponent implements OnInit {
   }
 
   private loadAll(id: string): void {
+    const load = ++this.load;
     this.loading.set(true);
+    this.helpRequestId.set(null);
+    if (this.report()?.id !== id) {
+      // Opening another report (e.g. a match): don't show the previous one's matches meanwhile.
+      this.report.set(null);
+      this.matches.set([]);
+      this.errorMsg.set('');
+    }
     this.svc.get(id).subscribe({
       next: (r) => {
+        if (load !== this.load) return;
+        // Calls for help (blood, treatment, food, other) have their own page.
+        if (isHelpType(r.type)) {
+          void this.openHelpRequest(id, load);
+          return;
+        }
+        if (r.type !== 'lost_pet' && r.type !== 'injured_stray') {
+          this.report.set(null);
+          this.loading.set(false);
+          return;
+        }
         this.report.set(r);
         this.loading.set(false);
-        if (r.status !== 'resolved' && (r.type === 'lost_pet' || r.type === 'injured_stray')) {
-          this.loadMatches(id);
-        }
+        if (r.status !== 'resolved') this.loadMatches(id, load);
       },
       error: () => {
+        if (load !== this.load) return;
         this.report.set(null);
         this.loading.set(false);
       },
     });
   }
 
-  private loadMatches(id: string): void {
+  private async openHelpRequest(id: string, load: number): Promise<void> {
+    const opened = await this.router.navigate(['/urgentno', id], { replaceUrl: true }).catch(() => false);
+    if (opened || load !== this.load) return;
+    // The urgent page couldn't open (e.g. its code failed to load): offer a plain link.
+    this.helpRequestId.set(id);
+    this.loading.set(false);
+  }
+
+  private loadMatches(id: string, load: number): void {
     this.matchesLoading.set(true);
     this.svc.potentialMatches(id).subscribe({
       next: (rows) => {
+        if (load !== this.load) return;
         this.matches.set(rows);
         this.matchesLoading.set(false);
       },
       error: () => {
+        if (load !== this.load) return;
         this.matches.set([]);
         this.matchesLoading.set(false);
       },

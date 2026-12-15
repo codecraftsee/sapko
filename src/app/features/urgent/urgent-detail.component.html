@@ -1,0 +1,93 @@
+<div class="ui-container page">
+  <a routerLink="/urgentno" class="back"><app-icon name="chevron-left" [size]="18" />Nazad na hitne pozive</a>
+
+  @if (loading()) {
+    <div class="skeleton" role="status" aria-busy="true"><span class="ui-visually-hidden">Učitavanje poziva…</span></div>
+  } @else if (notFound()) {
+    <app-empty-state icon="search" title="Poziv ne postoji" text="Možda je obrisan ili je link pogrešan.">
+      <a routerLink="/urgentno" class="ui-btn ui-btn--primary">Pogledaj ostale pozive</a>
+    </app-empty-state>
+  } @else if (failed()) {
+    <app-empty-state icon="alert" title="Poziv trenutno nije dostupan" text="Proverite internet vezu i pokušajte ponovo.">
+      <button type="button" class="ui-btn ui-btn--outline" (click)="load()">Pokušaj ponovo</button>
+    </app-empty-state>
+  } @else if (request(); as r) {
+    @if (r.status !== 'open') {
+      <p class="ui-alert ui-alert--info" role="status">
+        {{ r.status === 'resolved' ? 'Pomoć je pronađena. Hvala svima koji su pomogli!' : 'Ovaj poziv je zatvoren.' }}
+      </p>
+    }
+
+    <div class="layout">
+      <div class="main">
+        @if (photos().length) {
+          <app-photo-gallery class="gallery" [photos]="photos()" [alt]="'Fotografija uz poziv: ' + r.title" />
+        }
+
+        <section class="block">
+          <h2>Šta je potrebno</h2>
+          <p class="description">{{ r.description }}</p>
+        </section>
+
+        <section class="block">
+          <h2>Osnovni podaci</h2>
+          <dl class="facts">
+            @for (fact of facts(); track fact.label) {
+              <div class="fact"><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
+            }
+          </dl>
+        </section>
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <div class="title-block">
+            <span class="ui-badge ui-badge--urgent">{{ typeLabel() }}</span>
+            <h1>{{ r.title }}</h1>
+            <span class="meta"><app-icon name="pin" [size]="18" />{{ r.city }} · objavljeno {{ posted() }}</span>
+            @if (deadline(); as d) {
+              <span class="meta deadline"><app-icon name="calendar" [size]="18" />Potrebno do {{ d }}</span>
+            }
+          </div>
+
+          <div class="divider"></div>
+          <app-contact-card [poster]="r.author" [postPhone]="r.contact_phone" [subjectText]="'Hitna pomoć: ' + r.title" />
+
+          @if (isOwner()) {
+            <div class="divider"></div>
+            <div class="owner">
+              <strong>Upravljanje pozivom</strong>
+              @if (r.status === 'open') {
+                <button type="button" class="ui-btn ui-btn--primary ui-btn--block" [disabled]="acting()" (click)="setStatus('resolved')">
+                  Pomoć je stigla
+                </button>
+                <button type="button" class="ui-btn ui-btn--outline ui-btn--block" [disabled]="acting()" (click)="setStatus('closed')">
+                  Zatvori poziv
+                </button>
+              } @else {
+                <button type="button" class="ui-btn ui-btn--outline ui-btn--block" [disabled]="acting()" (click)="setStatus('open')">
+                  Ponovo otvori poziv
+                </button>
+              }
+              @if (actionError()) {
+                <p class="ui-error" role="alert">{{ actionError() }}</p>
+              }
+            </div>
+          }
+
+          <div class="divider"></div>
+          <app-share-button [shareTitle]="r.title + ' — Šapko'" label="Podeli poziv" />
+        </div>
+
+        <div class="tips">
+          <strong>Pre nego što pomognete</strong>
+          <ul>
+            <li>Javite se telefonom i proverite poziv pre nego što krenete.</li>
+            <li>Novac za lečenje šaljite direktno veterinarskoj ambulanti, ne nepoznatim osobama.</li>
+            <li>Pre davanja krvi posavetujte se sa svojim veterinarom.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

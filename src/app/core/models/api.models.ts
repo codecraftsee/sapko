@@ -25,6 +25,18 @@ export interface User {
   created_at: string;
 }
 
+/**
+ * The poster of a listing as the public API returns it. `phone` and `email` are null unless
+ * the request is logged in (the API hides contact details from anonymous visitors).
+ */
+export interface Poster {
+  id: string;
+  full_name?: string | null;
+  city?: string | null;
+  phone?: string | null;
+  email?: string | null;
+}
+
 export interface PetPhoto {
   id: string;
   url: string;
@@ -55,6 +67,7 @@ export interface AdoptionListing {
   status: AdoptionStatus;
   created_at: string;
   pet?: Pet;
+  owner?: Poster | null;
 }
 
 export interface DonorRegistration {
@@ -84,6 +97,7 @@ export interface UrgentRequest {
   extra_data?: Record<string, unknown>;
   created_at: string;
   photos: { id: string; url: string; sort_order: number }[];
+  author?: Poster | null;
 }
 
 export type MatchStatus = 'suggested' | 'confirmed' | 'rejected';

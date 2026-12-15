@@ -33,6 +33,12 @@ Backend expected at `http://localhost:8001` (see `src/environments/environment.t
 | `/registracija` | Register |
 | `/moj-nalog` | Account (guarded) |
 
+## Angular agent tooling
+- Official Angular skill installed in `.claude/skills/angular-developer` — follow it for Angular code.
+- Angular CLI MCP server configured in `.mcp.json` (`angular-cli`) — prefer its tools for best practices, docs search, build and test.
+- App is zoneless (no zone.js); all forms use Signal Forms (`form()` + `[formField]`).
+- Run `ng build` and `ng test` before finishing any change.
+
 ## Conventions
 - Standalone components only, `imports: [...]` in decorator
 - Use signals for local component state, RxJS only at HTTP boundary
