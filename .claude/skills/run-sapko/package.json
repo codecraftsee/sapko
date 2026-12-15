@@ -1,0 +1,8 @@
+{
+  "name": "run-sapko-driver",
+  "private": true,
+  "description": "Agent driver for the Šapko frontend; see SKILL.md",
+  "dependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}
