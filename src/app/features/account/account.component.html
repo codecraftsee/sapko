@@ -5,6 +5,25 @@
   </header>
 
   @if (auth.user(); as u) {
+    @if (!u.is_verified) {
+      <section class="ui-alert ui-alert--info verify" aria-labelledby="verify-title">
+        <h2 id="verify-title">Potvrdite email adresu</h2>
+        <p>
+          Potvrdite adresu <strong>{{ u.email }}</strong> preko linka iz emaila koji smo vam poslali. Ako ga ne
+          vidite (proverite i spam) ili je istekao, zatražite novi.
+        </p>
+        @if (resendNote(); as note) {
+          <p [attr.role]="note.ok ? 'status' : 'alert'" [class.verify-error]="!note.ok">{{ note.text }}</p>
+        }
+        <button type="button" class="ui-btn ui-btn--outline" [disabled]="resending()" (click)="resendVerification()">
+          {{ resending() ? 'Šaljem…' : 'Pošalji novi link' }}
+        </button>
+      </section>
+    } @else if (resendNote(); as note) {
+      <!-- Confirmed meanwhile (e.g. in another tab): the box is gone, but say what happened. -->
+      <p class="ui-alert ui-alert--info" role="status">{{ note.text }}</p>
+    }
+
     <section class="card profile" aria-labelledby="profile-title">
       <div class="card-head">
         <h2 id="profile-title">Podaci</h2>

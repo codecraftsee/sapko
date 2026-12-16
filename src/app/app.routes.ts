@@ -79,6 +79,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent),
   },
   {
+    path: 'potvrda-emaila',
+    title: 'Potvrda email adrese — Šapko',
+    loadComponent: () => import('./features/auth/verify-email.component').then((m) => m.VerifyEmailComponent),
+  },
+  // Links in verification emails sent before the page got its Serbian path (keeps ?token=).
+  { path: 'verify-email', redirectTo: 'potvrda-emaila', pathMatch: 'full' },
+  {
     path: 'moj-nalog',
     canActivate: [authGuard],
     loadComponent: () => import('./features/account/account.component').then((m) => m.AccountComponent),

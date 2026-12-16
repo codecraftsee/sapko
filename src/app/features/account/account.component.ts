@@ -7,7 +7,7 @@ import { AdoptionListing, AdoptionStatus, UrgentRequest, UrgentStatus } from '..
 import { AdoptionService } from '../../core/services/adoption.service';
 import { AuthService } from '../../core/services/auth.service';
 import { UrgentService } from '../../core/services/urgent.service';
-import { apiMessage } from '../../shared/api-error';
+import { apiMessage, apiStatus } from '../../shared/api-error';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { FORM_A11Y } from '../../shared/form-a11y';
 import { IconComponent } from '../../shared/icon.component';
@@ -79,6 +79,30 @@ export class AccountComponent implements OnInit {
       (a, b) => parseApiDate(b.createdAt).getTime() - parseApiDate(a.createdAt).getTime(),
     );
   });
+
+  // ---- Email verification ----
+  protected readonly resending = signal(false);
+  protected readonly resendNote = signal<{ ok: boolean; text: string } | null>(null);
+
+  protected async resendVerification(): Promise<void> {
+    if (this.resending()) return;
+    this.resending.set(true);
+    this.resendNote.set(null);
+    try {
+      const res = await firstValueFrom(this.auth.resendVerification());
+      this.resendNote.set({ ok: true, text: res.message });
+    } catch (e) {
+      if (apiStatus(e) === 400) {
+        // Already confirmed (e.g. in another tab): refresh, which replaces the box with this note.
+        this.resendNote.set({ ok: true, text: 'Vaša email adresa je već potvrđena.' });
+        this.auth.loadCurrentUser().subscribe({ error: () => undefined });
+      } else {
+        this.resendNote.set({ ok: false, text: apiMessage(e) ?? 'Slanje nije uspelo. Proverite internet vezu.' });
+      }
+    } finally {
+      this.resending.set(false);
+    }
+  }
 
   // ---- Profile (Signal Forms) ----
   protected readonly editing = signal(false);
