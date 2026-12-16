@@ -2,7 +2,7 @@ import { Service, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { TokenResponse, User } from '../models/api.models';
+import { ApiMessage, TokenResponse, User } from '../models/api.models';
 
 const ACCESS_KEY = 'sapko.access';
 const REFRESH_KEY = 'sapko.refresh';
@@ -43,6 +43,16 @@ export class AuthService {
     return this.http
       .post<TokenResponse>(`${this.base}/api/auth/register`, payload)
       .pipe(tap((res) => this.storeTokens(res)));
+  }
+
+  /** Confirm the email address with the token from the verification link. */
+  verifyEmail(token: string): Observable<ApiMessage> {
+    return this.http.get<ApiMessage>(`${this.base}/api/auth/verify-email`, { params: { token } });
+  }
+
+  /** Send the logged-in user a new verification link (the API allows one a minute). */
+  resendVerification(): Observable<ApiMessage> {
+    return this.http.post<ApiMessage>(`${this.base}/api/auth/resend-verification`, null);
   }
 
   /** Update the logged-in user's name, phone or city (shown as contact on their posts). */

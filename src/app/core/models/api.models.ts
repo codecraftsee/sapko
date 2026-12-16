@@ -25,6 +25,11 @@ export interface User {
   created_at: string;
 }
 
+/** A plain confirmation from the API, e.g. after verifying an email address. */
+export interface ApiMessage {
+  message: string;
+}
+
 /**
  * The poster of a listing as the public API returns it. `phone` and `email` are null unless
  * the request is logged in (the API hides contact details from anonymous visitors).
