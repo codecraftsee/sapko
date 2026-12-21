@@ -100,3 +100,79 @@ describe('AccountComponent email verification', () => {
     expect(page()).toContain('Vaša email adresa je već potvrđena.');
   });
 });
+
+describe('AccountComponent donors', () => {
+  const API = environment.apiUrl;
+  const REG = {
+    id: 'd1',
+    pet_id: 'p1',
+    blood_group: 'DEA_1_1-' as const,
+    last_donation_date: '2026-11-03',
+    consent: true,
+    active: true,
+    created_at: '2026-12-01T10:00:00',
+    pet: { id: 'p1', owner_id: 'u1', species: 'dog' as const, name: 'Mrki', vaccinated: true, neutered: false, created_at: '', photos: [] },
+  };
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<AccountComponent>;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).loadCurrentUser().subscribe();
+    http.expectOne(ME_URL).flush({ ...USER, is_verified: true });
+    fixture = TestBed.createComponent(AccountComponent);
+    await settle();
+    http.expectOne(`${API}/api/donors/mine`).flush([REG]);
+    http.match((r) => r.url.endsWith('/mine')).forEach((r) => r.flush([]));
+    await settle();
+  });
+
+  afterEach(() => http.verify());
+
+  async function settle(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+
+  const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const donorRow = (): HTMLElement | null => el().querySelector('.donor');
+  const button = (label: string): HTMLButtonElement | undefined =>
+    Array.from(el().querySelectorAll<HTMLButtonElement>('.donor button')).find((b) => b.textContent?.includes(label));
+
+  it('lists the registration with its blood group and last donation', () => {
+    const text = donorRow()!.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Mrki');
+    expect(text).toContain('Aktivan');
+    expect(text).toContain('Pas · krvna grupa DEA 1.1 negativna · poslednja donacija 3.11.2026.');
+  });
+
+  it('pauses a registration', async () => {
+    button('Pauziraj')!.click();
+    await settle();
+    const put = http.expectOne({ url: `${API}/api/donors/d1`, method: 'PUT' });
+    expect(put.request.body).toEqual({ active: false });
+    put.flush({ ...REG, active: false });
+    await settle();
+    expect(donorRow()!.textContent).toContain('Pauziran');
+    expect(button('Aktiviraj')).toBeDefined();
+  });
+
+  it('asks before deleting, then removes the registration and its pet', async () => {
+    button('Obriši')!.click();
+    await settle();
+    expect(donorRow()!.textContent).toContain('Obrisati prijavu?');
+    http.expectNone(`${API}/api/donors/d1`);
+
+    button('Da, obriši')!.click();
+    await settle();
+    http.expectOne({ url: `${API}/api/donors/d1`, method: 'DELETE' }).flush(null);
+    await settle();
+    http.expectOne({ url: `${API}/api/pets/p1`, method: 'DELETE' }).flush(null);
+    await settle();
+    expect(donorRow()).toBeNull();
+    expect(el().textContent).toContain('Prijavite ljubimca u registar donora krvi.');
+  });
+});

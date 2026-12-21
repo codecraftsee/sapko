@@ -79,7 +79,8 @@ export interface DonorRegistration {
   id: string;
   pet_id: string;
   blood_group: BloodGroup;
-  last_donation_date?: string;
+  /** `yyyy-mm-dd` */
+  last_donation_date?: string | null;
   consent: boolean;
   active: boolean;
   created_at: string;
