@@ -113,6 +113,13 @@ export class AccountComponent implements OnInit {
   /** The registration whose delete button was pressed once and now asks to confirm. */
   protected readonly confirmingDelete = signal<string | null>(null);
   protected readonly donorError = signal('');
+  protected readonly donorsFailed = signal(false);
+  /**
+   * Whether the adoption listings really loaded. Deleting a donor also deletes its pet, which
+   * would take an adoption listing for the same pet with it (the API cascades), so the pet is
+   * only deleted when we know no listing uses it.
+   */
+  private adoptionsLoaded = false;
 
   // ---- Email verification ----
   protected readonly resending = signal(false);
@@ -162,16 +169,19 @@ export class AccountComponent implements OnInit {
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
-    let failures = 0;
+    this.donorsFailed.set(false);
+    // A failed list comes through as null, so each section can say what it couldn't load.
     forkJoin([
-      this.adoption.mine().pipe(catchError(() => (failures++, of<AdoptionListing[]>([])))),
-      this.urgent.mine().pipe(catchError(() => (failures++, of<UrgentRequest[]>([])))),
-      this.donorService.mine().pipe(catchError(() => (failures++, of<DonorRegistration[]>([])))),
+      this.adoption.mine().pipe(catchError(() => of(null))),
+      this.urgent.mine().pipe(catchError(() => of(null))),
+      this.donorService.mine().pipe(catchError(() => of(null))),
     ]).subscribe(([adoptions, requests, donors]) => {
-      this.adoptions.set(adoptions);
-      this.requests.set(requests);
-      this.donorRegs.set(donors);
-      this.failed.set(failures > 0);
+      this.adoptions.set(adoptions ?? []);
+      this.adoptionsLoaded = adoptions !== null;
+      this.requests.set(requests ?? []);
+      this.donorRegs.set(donors ?? []);
+      this.failed.set(adoptions === null || requests === null);
+      this.donorsFailed.set(donors === null);
       this.loading.set(false);
     });
   }
@@ -239,7 +249,7 @@ export class AccountComponent implements OnInit {
     await this.withDonorBusy(donor.id, async () => {
       await firstValueFrom(this.donorService.delete(donor.id));
       this.donorRegs.update((list) => list.filter((d) => d.id !== donor.id));
-      if (!this.adoptions().some((l) => l.pet_id === donor.petId)) {
+      if (this.adoptionsLoaded && !this.adoptions().some((l) => l.pet_id === donor.petId)) {
         // The registration is gone either way; a leftover pet profile is harmless and invisible.
         this.pets.delete(donor.petId).subscribe({ error: () => undefined });
       }

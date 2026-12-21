@@ -93,6 +93,12 @@
     @if (loading()) {
       <div class="skeleton skeleton--short" role="status" aria-busy="true"><span class="ui-visually-hidden">Učitavanje donora…</span></div>
     } @else {
+      @if (donorsFailed()) {
+        <p class="ui-alert ui-alert--error" role="alert">
+          Donori nisu učitani.
+          <button type="button" class="link-btn" (click)="load()">Pokušaj ponovo</button>
+        </p>
+      }
       @if (donorError()) {
         <p class="ui-alert ui-alert--error" role="alert">{{ donorError() }}</p>
       }
@@ -129,7 +135,7 @@
           }
         </ul>
         <p class="ui-hint">Pauziran donor ne dobija pozive dok ga ponovo ne aktivirate.</p>
-      } @else if (!failed()) {
+      } @else if (!donorsFailed()) {
         <div class="donor-cta">
           <p>Vaš pas ili mačka može da spasi život. Prijavite ljubimca u registar donora krvi.</p>
           <a routerLink="/donori/prijava" class="ui-btn ui-btn--outline">Prijavi donora</a>

@@ -54,7 +54,12 @@ const settle = (page) => page.waitForTimeout(250);
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   // SAPKO_VIEWPORT=390x844 for a phone; default is a desktop window.
-  const [width, height] = (process.env.SAPKO_VIEWPORT || '1280x900').split('x').map(Number);
+  const viewport = process.env.SAPKO_VIEWPORT || '1280x900';
+  const [width, height] = viewport.split('x').map(Number);
+  if (!(width > 0 && height > 0)) {
+    console.error(`SAPKO_VIEWPORT must look like 390x844, got "${viewport}"`);
+    process.exit(2);
+  }
   const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

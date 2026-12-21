@@ -176,3 +176,60 @@ describe('AccountComponent donors', () => {
     expect(el().textContent).toContain('Prijavite ljubimca u registar donora krvi.');
   });
 });
+
+describe('AccountComponent when a list fails to load', () => {
+  const API = environment.apiUrl;
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<AccountComponent>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  async function settle(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+
+  async function open(fail: string, donors: unknown[] = []): Promise<void> {
+    TestBed.inject(AuthService).loadCurrentUser().subscribe();
+    http.expectOne(ME_URL).flush({ ...USER, is_verified: true });
+    fixture = TestBed.createComponent(AccountComponent);
+    await settle();
+    for (const r of http.match((req) => req.url.endsWith('/mine'))) {
+      if (r.request.url.includes(fail)) r.flush({ detail: 'x' }, { status: 500, statusText: 'Error' });
+      else r.flush(r.request.url.includes('/donors/') ? donors : []);
+    }
+    await settle();
+  }
+
+  const text = (selector: string): string =>
+    ((fixture.nativeElement as HTMLElement).querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ');
+
+  it('says in the donors section when only donors failed', async () => {
+    await open('/donors/');
+    expect(text('.donors')).toContain('Donori nisu učitani.');
+    expect(text('.donors')).not.toContain('Prijavite ljubimca');
+    expect(text('.posts:not(.donors)')).not.toContain('Deo oglasa nije učitan');
+    expect(text('.posts:not(.donors)')).toContain('Još nemate oglasa');
+  });
+
+  it('keeps the pet when adoption listings did not load', async () => {
+    await open('/adoption/', [
+      { id: 'd1', pet_id: 'p1', blood_group: 'unknown', consent: true, active: true, created_at: '', pet: { name: 'Mrki', species: 'dog' } },
+    ]);
+    const buttons = (): HTMLButtonElement[] => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.donor button'));
+    buttons().find((b) => b.textContent?.includes('Obriši'))!.click();
+    await settle();
+    buttons().find((b) => b.textContent?.includes('Da, obriši'))!.click();
+    await settle();
+    http.expectOne({ url: `${API}/api/donors/d1`, method: 'DELETE' }).flush(null);
+    await settle();
+    http.expectNone(`${API}/api/pets/p1`);
+  });
+});

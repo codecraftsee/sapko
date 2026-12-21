@@ -1,12 +1,12 @@
 import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FormField, FormRoot, form, maxLength, pattern, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, form, maxLength, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { BloodGroup, Sex, Species } from '../../core/models/api.models';
 import { AuthService } from '../../core/services/auth.service';
 import { DonorService } from '../../core/services/donor.service';
 import { PetPayload, PetService } from '../../core/services/pet.service';
-import { apiMessage } from '../../shared/api-error';
+import { apiMessage, apiStatus } from '../../shared/api-error';
 import { FORM_A11Y } from '../../shared/form-a11y';
 import { requiredText } from '../../shared/validators';
 import { BLOOD_GROUPS, todayIso } from '../urgent/help-types';
@@ -28,6 +28,7 @@ interface DonorModel {
 
 const PHONE = /^\+?[\d\s/-]{6,20}$/;
 const WEIGHT = /^\d{1,3}([.,]\d{1,2})?$/;
+const AGE = /^\d{0,2}$/;
 /** The registry's guidance (see /donori); only a vet decides, so these only warn. */
 const MIN_WEIGHT_KG: Record<Species, number> = { dog: 25, cat: 4 };
 const MIN_AGE = 1;
@@ -77,9 +78,16 @@ export class DonorFormComponent {
     (p) => {
       requiredText(p.name, 'Unesite ime ljubimca.');
       maxLength(p.name, 60, { message: 'Ime može imati najviše 60 znakova.' });
-      pattern(p.age, /^\d{0,2}$/, { message: 'Unesite broj godina, npr. 3.' });
+      // Tested trimmed, as they are sent: phone keyboards and autofill add trailing spaces.
+      validate(p.age, ({ value }) =>
+        AGE.test(value().trim()) ? undefined : { kind: 'age', message: 'Unesite broj godina, npr. 3.' },
+      );
       requiredText(p.weight, 'Unesite težinu u kilogramima.');
-      pattern(p.weight, WEIGHT, { message: 'Unesite težinu u kilogramima, npr. 28 ili 4,5.' });
+      validate(p.weight, ({ value }) =>
+        !value().trim() || WEIGHT.test(value().trim())
+          ? undefined
+          : { kind: 'weight', message: 'Unesite težinu u kilogramima, npr. 28 ili 4,5.' },
+      );
       maxLength(p.breed, 100, { message: 'Najviše 100 znakova.' });
       validate(p.lastDonation, ({ value }) =>
         !value() || value() <= todayIso() ? undefined : { kind: 'future', message: 'Datum ne može biti u budućnosti.' },
@@ -112,7 +120,7 @@ export class DonorFormComponent {
   protected readonly bloodGroups = computed(() => BLOOD_GROUPS[this.model().species]);
   protected readonly notes = computed(() => {
     const m = this.model();
-    return eligibilityNotes(m.species, parseWeight(m.weight), m.age ? Number(m.age) : null);
+    return eligibilityNotes(m.species, parseWeight(m.weight), m.age.trim() ? Number(m.age.trim()) : null);
   });
 
   private readonly doneTitle = viewChild<ElementRef<HTMLElement>>('doneTitle');
@@ -130,6 +138,7 @@ export class DonorFormComponent {
   }
 
   protected setSpecies(species: Species): void {
+    if (species === this.f.species().value()) return;
     this.f.species().value.set(species);
     // Blood groups differ between dogs and cats.
     this.f.bloodGroup().value.set('unknown');
@@ -181,25 +190,31 @@ export class DonorFormComponent {
       const payload: PetPayload = {
         species: m.species,
         name: m.name.trim(),
-        age_years: m.age ? Number(m.age) : null,
+        age_years: m.age.trim() ? Number(m.age.trim()) : null,
         weight_kg: parseWeight(m.weight),
         sex: m.sex || null,
         breed: m.breed.trim() || null,
       };
       // On a retry the pet already exists: update it with any edits instead of creating another.
-      if (this.createdPetId) {
-        await firstValueFrom(this.pets.update(this.createdPetId, payload));
+      const retry = this.createdPetId !== null;
+      let petId = this.createdPetId;
+      if (petId) {
+        await firstValueFrom(this.pets.update(petId, payload));
       } else {
-        this.createdPetId = (await firstValueFrom(this.pets.create(payload))).id;
+        petId = (await firstValueFrom(this.pets.create(payload))).id;
+        this.createdPetId = petId;
       }
-      await firstValueFrom(
-        this.donors.create({
-          pet_id: this.createdPetId,
-          blood_group: m.bloodGroup,
-          last_donation_date: m.lastDonation || null,
-          consent: m.consent,
-        }),
-      );
+      const donor = { blood_group: m.bloodGroup, last_donation_date: m.lastDonation || null };
+      try {
+        await firstValueFrom(this.donors.create({ pet_id: petId, ...donor, consent: m.consent }));
+      } catch (e: unknown) {
+        // On a retry, 409 means the earlier attempt did register and only its answer was lost:
+        // apply the form's current values to that registration instead of showing an error.
+        if (!retry || apiStatus(e) !== 409) throw e;
+        const existing = (await firstValueFrom(this.donors.mine())).find((r) => r.pet_id === petId);
+        if (!existing) throw e;
+        await firstValueFrom(this.donors.update(existing.id, { ...donor, active: true }));
+      }
       this.registered.set(payload.name);
     } catch (e: unknown) {
       this.error.set(apiMessage(e) ?? 'Prijava nije uspela. Proverite internet vezu i pokušajte ponovo.');

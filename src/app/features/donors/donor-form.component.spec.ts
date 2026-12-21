@@ -134,4 +134,39 @@ describe('DonorFormComponent', () => {
     await settle();
     expect(page()).toContain('Mrki je u registru donora.');
   });
+
+  it('treats a 409 on retry as the earlier registration having gone through', async () => {
+    await fillAndSubmit();
+    http.expectOne({ url: `${API}/api/pets`, method: 'POST' }).flush({ id: 'p1', name: 'Mrki', species: 'dog' });
+    await settle();
+    http.expectOne({ url: `${API}/api/donors`, method: 'POST' }).error(new ProgressEvent('error'));
+    await settle();
+
+    el().querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await settle();
+    http.expectOne({ url: `${API}/api/pets/p1`, method: 'PUT' }).flush({ id: 'p1', name: 'Mrki', species: 'dog' });
+    await settle();
+    http
+      .expectOne({ url: `${API}/api/donors`, method: 'POST' })
+      .flush({ detail: 'Ljubimac je već registrovan kao donor' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    http.expectOne(`${API}/api/donors/mine`).flush([{ id: 'd1', pet_id: 'p1' }]);
+    await settle();
+    const put = http.expectOne({ url: `${API}/api/donors/d1`, method: 'PUT' });
+    expect(put.request.body).toEqual({ blood_group: 'DEA_1_1-', last_donation_date: null, active: true });
+    put.flush({ id: 'd1', pet_id: 'p1', blood_group: 'DEA_1_1-', consent: true, active: true, created_at: '' });
+    await settle();
+    expect(page()).toContain('Mrki je u registru donora.');
+  });
+
+  it('accepts weight and age with stray spaces', async () => {
+    for (const [selector, value] of [['input[placeholder="npr. 28"]', '28 '], ['input[placeholder="npr. 4"]', ' 4 ']]) {
+      type(selector, value);
+      el().querySelector(selector)!.dispatchEvent(new Event('blur'));
+    }
+    await settle();
+    expect(el().querySelectorAll('.ui-error').length).toBe(0);
+    expect(page()).not.toContain('Unesite težinu u kilogramima, npr.');
+    expect(page()).not.toContain('Unesite broj godina');
+  });
 });
