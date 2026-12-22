@@ -61,5 +61,7 @@ Backend expected at `http://localhost:8001` (see `src/environments/environment.t
 - Never use `any` — use `unknown` when type is uncertain
 - Always define return types for public methods
 - Use interfaces for data shapes, types for unions/aliases
+- Private class members use ES `#` (`readonly #http = inject(HttpClient)`, `#save()`), not the `private` modifier. Exception: `viewChild()`/`viewChildren()`/`contentChild()` fields stay `private`, because Angular's compiler rejects `#` on queries.
+- Write standalone helpers as arrow functions (`export const formatDate = (iso: string): string => …`), not `function` declarations. A `const` is not hoisted: define it before any top-level code that calls it at load time.
 
 ---

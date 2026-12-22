@@ -42,32 +42,32 @@ import { FORM_A11Y } from '../../shared/form-a11y';
   `,
 })
 export class LoginComponent {
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  readonly #auth = inject(AuthService);
+  readonly #router = inject(Router);
+  readonly #route = inject(ActivatedRoute);
 
-  private readonly model = signal({ email: '', password: '' });
+  readonly #model = signal({ email: '', password: '' });
   protected readonly f = form(
-    this.model,
+    this.#model,
     (p) => {
       required(p.email, { message: 'Unesite email.' });
       email(p.email, { message: 'Unesite ispravan email.' });
       required(p.password, { message: 'Unesite lozinku.' });
     },
-    { submission: { action: async () => this.login() } },
+    { submission: { action: async () => this.#login() } },
   );
   protected readonly error = signal<string | null>(null);
-  private readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-  protected readonly returnParams = computed(() => (this.returnUrl ? { returnUrl: this.returnUrl } : {}));
+  readonly #returnUrl = this.#route.snapshot.queryParamMap.get('returnUrl');
+  protected readonly returnParams = computed(() => (this.#returnUrl ? { returnUrl: this.#returnUrl } : {}));
 
-  private async login(): Promise<undefined> {
+  async #login(): Promise<undefined> {
     this.error.set(null);
-    const { email: mail, password } = this.model();
+    const { email: mail, password } = this.#model();
     try {
-      await firstValueFrom(this.auth.login(mail.trim(), password));
-      this.auth.loadCurrentUser().subscribe();
+      await firstValueFrom(this.#auth.login(mail.trim(), password));
+      this.#auth.loadCurrentUser().subscribe();
       // Back to the page that sent them here (e.g. "Objavi oglas"), set by authGuard.
-      await this.router.navigateByUrl(safeReturnUrl(this.returnUrl));
+      await this.#router.navigateByUrl(safeReturnUrl(this.#returnUrl));
     } catch (e) {
       this.error.set(apiMessage(e) ?? 'Prijava nije uspela. Proverite internet vezu.');
     }

@@ -23,24 +23,24 @@ export interface PickedPhoto {
 
 let counter = 0;
 
-export function toPickedPhoto(file: File): PickedPhoto {
+export const toPickedPhoto = (file: File): PickedPhoto => {
   counter += 1;
   return { id: `p${Date.now()}-${counter}`, file, previewUrl: URL.createObjectURL(file), status: 'pending', progress: 0 };
-}
+};
 
 /** Why a file can't be used, in Serbian, or null when it's fine. */
-export function rejectReason(file: File): string | null {
+export const rejectReason = (file: File): string | null => {
   if (!ACCEPTED_TYPES.includes(file.type)) return `„${file.name}” nije JPG, PNG ili WebP fotografija.`;
   if (file.size > 40 * 1024 * 1024) return `„${file.name}” je prevelika.`;
   return null;
-}
+};
 
 /**
  * Shrinks a photo in the browser before upload: applies the camera's rotation, caps the longest
  * side and re-encodes as JPEG, which also drops EXIF data such as GPS position. Falls back to the
  * original file if the browser can't decode it.
  */
-export async function shrinkPhoto(file: File): Promise<File> {
+export const shrinkPhoto = async (file: File): Promise<File> => {
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file;
   let bitmap: ImageBitmap;
   try {
@@ -63,17 +63,16 @@ export async function shrinkPhoto(file: File): Promise<File> {
   if (!blob || blob.size > MAX_BYTES) return file;
   const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
   return new File([blob], name, { type: 'image/jpeg' });
-}
+};
 
 /**
  * Uploads photos one by one, cover first, reporting status and progress through `update`.
  * Resolves with how many failed; a failed photo doesn't stop the rest.
  */
-export async function uploadPhotos<T extends { id?: string }>(
+export const uploadPhotos = async <T extends { id?: string }>(
   photos: PickedPhoto[],
   upload: (file: File) => Observable<HttpEvent<T>>,
-  update: (id: string, patch: Partial<PickedPhoto>) => void,
-): Promise<number> {
+  update: (id: string, patch: Partial<PickedPhoto>) => void,): Promise<number> => {
   let failed = 0;
   for (const photo of photos) {
     if (photo.status === 'done') continue;
@@ -97,7 +96,7 @@ export async function uploadPhotos<T extends { id?: string }>(
     }
   }
   return failed;
-}
+};
 
 export interface PostPhotoApi<T extends { id?: string }> {
   upload: (file: File) => Observable<HttpEvent<T>>;
@@ -115,10 +114,9 @@ export interface SendPhotosResult {
  * appends each upload at the end, so when the cover is sent after other photos (a retry after
  * it failed), it's moved back to the front.
  */
-export async function sendPostPhotos<T extends { id?: string }>(
+export const sendPostPhotos = async <T extends { id?: string }>(
   photos: WritableSignal<PickedPhoto[]>,
-  api: PostPhotoApi<T>,
-): Promise<SendPhotosResult> {
+  api: PostPhotoApi<T>,): Promise<SendPhotosResult> => {
   const pending = photos().filter((p) => p.status !== 'done');
   if (!pending.length) return { failed: 0, coverMisplaced: false };
 
@@ -138,4 +136,4 @@ export async function sendPostPhotos<T extends { id?: string }>(
     }
   }
   return { failed, coverMisplaced };
-}
+};

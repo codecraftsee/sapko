@@ -92,15 +92,15 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
   coords = signal<{ lat: number; lng: number } | null>(null);
   geolocationAvailable = typeof navigator !== 'undefined' && !!navigator.geolocation;
 
-  private map?: L.Map;
-  private marker?: L.Marker;
+  #map?: L.Map;
+  #marker?: L.Marker;
 
   constructor() {
     effect(() => {
       const lat = this.initialLat();
       const lng = this.initialLng();
-      if (lat != null && lng != null && this.map) {
-        this.placeMarker(lat, lng, false);
+      if (lat != null && lng != null && this.#map) {
+        this.#placeMarker(lat, lng, false);
       }
     });
   }
@@ -110,31 +110,31 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
     const lng = this.initialLng();
     const center: L.LatLngTuple = lat != null && lng != null ? [lat, lng] : DEFAULT_CENTER;
 
-    this.map = L.map(this.mapEl.nativeElement).setView(center, DEFAULT_ZOOM);
+    this.#map = L.map(this.mapEl.nativeElement).setView(center, DEFAULT_ZOOM);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
       maxZoom: 19,
-    }).addTo(this.map);
+    }).addTo(this.#map);
 
-    if (lat != null && lng != null) this.placeMarker(lat, lng, false);
+    if (lat != null && lng != null) this.#placeMarker(lat, lng, false);
 
-    this.map.on('click', (e: L.LeafletMouseEvent) => {
-      this.placeMarker(e.latlng.lat, e.latlng.lng, true);
+    this.#map.on('click', (e: L.LeafletMouseEvent) => {
+      this.#placeMarker(e.latlng.lat, e.latlng.lng, true);
     });
 
-    setTimeout(() => this.map?.invalidateSize(), 0);
+    setTimeout(() => this.#map?.invalidateSize(), 0);
   }
 
   ngOnDestroy(): void {
-    this.map?.remove();
+    this.#map?.remove();
   }
 
   useMyLocation(): void {
     if (!this.geolocationAvailable) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        this.map?.setView([pos.coords.latitude, pos.coords.longitude], 16);
-        this.placeMarker(pos.coords.latitude, pos.coords.longitude, true);
+        this.#map?.setView([pos.coords.latitude, pos.coords.longitude], 16);
+        this.#placeMarker(pos.coords.latitude, pos.coords.longitude, true);
       },
       () => { /* user denied or unavailable — no-op */ },
       { enableHighAccuracy: true, timeout: 8000 },
@@ -142,22 +142,22 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
   }
 
   clear(): void {
-    if (this.marker) {
-      this.marker.remove();
-      this.marker = undefined;
+    if (this.#marker) {
+      this.#marker.remove();
+      this.#marker = undefined;
     }
     this.coords.set(null);
     this.clearPick.emit();
   }
 
-  private placeMarker(lat: number, lng: number, emit: boolean): void {
-    if (!this.map) return;
-    if (this.marker) {
-      this.marker.setLatLng([lat, lng]);
+  #placeMarker(lat: number, lng: number, emit: boolean): void {
+    if (!this.#map) return;
+    if (this.#marker) {
+      this.#marker.setLatLng([lat, lng]);
     } else {
-      this.marker = L.marker([lat, lng], { icon: DEFAULT_ICON, draggable: true }).addTo(this.map);
-      this.marker.on('dragend', () => {
-        const ll = this.marker!.getLatLng();
+      this.#marker = L.marker([lat, lng], { icon: DEFAULT_ICON, draggable: true }).addTo(this.#map);
+      this.#marker.on('dragend', () => {
+        const ll = this.#marker!.getLatLng();
         this.coords.set({ lat: ll.lat, lng: ll.lng });
         this.pick.emit({ lat: ll.lat, lng: ll.lng });
       });

@@ -24,9 +24,9 @@ import { AuthService } from './core/services/auth.service';
   `],
 })
 export class App implements OnInit {
-  private readonly auth = inject(AuthService);
+  readonly #auth = inject(AuthService);
 
-  private readonly router = inject(Router);
+  readonly #router = inject(Router);
 
   constructor() {
     // Older pages still use <i data-lucide> placeholders, which lucide swaps for SVGs.
@@ -34,10 +34,10 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
-    if (this.auth.accessToken) {
-      this.auth.loadCurrentUser().subscribe({ error: () => this.auth.logout() });
+    if (this.#auth.accessToken) {
+      this.#auth.loadCurrentUser().subscribe({ error: () => this.#auth.logout() });
     }
-    this.router.events
+    this.#router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => setTimeout(() => createIcons({ icons }), 0));
   }

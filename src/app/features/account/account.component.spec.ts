@@ -34,19 +34,19 @@ describe('AccountComponent email verification', () => {
 
   afterEach(() => http.verify());
 
-  async function openAs(user: User): Promise<void> {
+  const openAs = async (user: User): Promise<void> => {
     TestBed.inject(AuthService).loadCurrentUser().subscribe();
     http.expectOne(ME_URL).flush(user);
     fixture = TestBed.createComponent(AccountComponent);
     await settle();
     http.match((r) => r.url.endsWith('/mine')).forEach((r) => r.flush([]));
     await settle();
-  }
+  };
 
-  async function settle(): Promise<void> {
+  const settle = async (): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
-  }
+  };
 
   const page = (): string => (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
   const resendButton = (): HTMLButtonElement | undefined =>
@@ -132,10 +132,10 @@ describe('AccountComponent donors', () => {
 
   afterEach(() => http.verify());
 
-  async function settle(): Promise<void> {
+  const settle = async (): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
-  }
+  };
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const donorRow = (): HTMLElement | null => el().querySelector('.donor');
@@ -191,12 +191,12 @@ describe('AccountComponent when a list fails to load', () => {
 
   afterEach(() => http.verify());
 
-  async function settle(): Promise<void> {
+  const settle = async (): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
-  }
+  };
 
-  async function open(fail: string, donors: unknown[] = []): Promise<void> {
+  const open = async (fail: string, donors: unknown[] = []): Promise<void> => {
     TestBed.inject(AuthService).loadCurrentUser().subscribe();
     http.expectOne(ME_URL).flush({ ...USER, is_verified: true });
     fixture = TestBed.createComponent(AccountComponent);
@@ -206,7 +206,7 @@ describe('AccountComponent when a list fails to load', () => {
       else r.flush(r.request.url.includes('/donors/') ? donors : []);
     }
     await settle();
-  }
+  };
 
   const text = (selector: string): string =>
     ((fixture.nativeElement as HTMLElement).querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ');

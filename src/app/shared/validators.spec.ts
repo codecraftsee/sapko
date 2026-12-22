@@ -4,13 +4,13 @@ import { form } from '@angular/forms/signals';
 import { requiredText } from './validators';
 
 describe('requiredText', () => {
-  function titleField(value: string) {
+  const titleField = (value: string) => {
     const model = signal({ title: value });
     const f = form(model, (p) => requiredText(p.title, 'Unesite naslov.'), {
       injector: TestBed.inject(Injector),
     });
     return f.title();
-  }
+  };
 
   it('rejects empty and blank text with the given message', () => {
     for (const value of ['', '   ', '\n\t']) {

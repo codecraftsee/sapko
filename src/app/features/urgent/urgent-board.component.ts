@@ -560,16 +560,16 @@ const PAGE_SIZE = 9;
   `],
 })
 export class UrgentBoardComponent implements AfterViewInit {
-  private svc = inject(UrgentService);
+  #svc = inject(UrgentService);
 
-  private fetched = signal<UrgentCard[]>([]);
+  #fetched = signal<UrgentCard[]>([]);
   loading = signal(true);
   error = signal(false);
 
   speciesFilter = signal<Species | undefined>(undefined);
   typeFilter = signal<UrgentType | undefined>(undefined);
   page = signal(1);
-  private loadSub?: Subscription;
+  #loadSub?: Subscription;
 
   readonly meta = TYPE_META;
   readonly typeOrder = TYPE_ORDER;
@@ -580,7 +580,7 @@ export class UrgentBoardComponent implements AfterViewInit {
   ];
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.loadSub?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => this.#loadSub?.unsubscribe());
     // Refetch whenever species changes.
     effect(() => {
       this.speciesFilter();
@@ -598,7 +598,7 @@ export class UrgentBoardComponent implements AfterViewInit {
   }
 
   filtered = computed(() => {
-    let list = this.fetched();
+    let list = this.#fetched();
     const sp = this.speciesFilter();
     if (sp) list = list.filter(u => !u.species || u.species === sp);
     const t = this.typeFilter();
@@ -627,16 +627,16 @@ export class UrgentBoardComponent implements AfterViewInit {
     return out;
   });
 
-  totalCount = computed(() => this.fetched().length);
+  totalCount = computed(() => this.#fetched().length);
   allTypeCount = computed(() => {
     const sp = this.speciesFilter();
-    if (!sp) return this.fetched().length;
-    return this.fetched().filter(u => !u.species || u.species === sp).length;
+    if (!sp) return this.#fetched().length;
+    return this.#fetched().filter(u => !u.species || u.species === sp).length;
   });
 
   countOfType(t: UrgentType): number {
     const sp = this.speciesFilter();
-    return this.fetched().filter(u => u.type === t && (!sp || !u.species || u.species === sp)).length;
+    return this.#fetched().filter(u => u.type === t && (!sp || !u.species || u.species === sp)).length;
   }
 
   pagedRangeLabel = computed(() => {
@@ -680,25 +680,25 @@ export class UrgentBoardComponent implements AfterViewInit {
     this.loading.set(true);
     this.error.set(false);
     // Drop any slower earlier request so it can't overwrite the newer filter's results.
-    this.loadSub?.unsubscribe();
-    this.loadSub = this.svc.list({ species: this.speciesFilter() }).subscribe({
+    this.#loadSub?.unsubscribe();
+    this.#loadSub = this.#svc.list({ species: this.speciesFilter() }).subscribe({
       next: (rows) => {
         const cards = rows
           .filter(r => ALLOWED_TYPES.has(r.type))
-          .map((r, i) => this.toCard(r, i));
-        this.fetched.set(cards);
+          .map((r, i) => this.#toCard(r, i));
+        this.#fetched.set(cards);
         this.loading.set(false);
         this.page.set(1);
       },
       error: () => {
-        this.fetched.set([]);
+        this.#fetched.set([]);
         this.error.set(true);
         this.loading.set(false);
       },
     });
   }
 
-  private toCard(r: UrgentRequest, index: number): UrgentCard {
+  #toCard(r: UrgentRequest, index: number): UrgentCard {
     const m = TYPE_META[r.type];
     return {
       id: r.id,

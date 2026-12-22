@@ -36,27 +36,27 @@ const URGENT_LABEL: Record<UrgentType, string> = {
 /** Urgent types that are not lost/found reports: what the "Hitno" board shows. */
 export const HELP_TYPES: UrgentType[] = ['blood', 'medical_fundraising', 'food_donation', 'other'];
 
-export function urgentKind(type: UrgentType): ListingKind {
+export const urgentKind = (type: UrgentType): ListingKind => {
   if (type === 'lost_pet') return 'lost';
   if (type === 'injured_stray') return 'found';
   return 'urgent';
-}
+};
 
 /** Photos stored on the API server come back as `/uploads/...`; external ones as full URLs. */
-export function resolvePhotoUrl(url: string | undefined): string | undefined {
+export const resolvePhotoUrl = (url: string | undefined): string | undefined => {
   if (!url) return undefined;
   return url.startsWith('http') ? url : `${environment.apiUrl}${url}`;
-}
+};
 
 /** The API sends UTC timestamps without a zone; read them as UTC, not local time. */
-export function parseApiDate(iso: string): Date {
+export const parseApiDate = (iso: string): Date => {
   const hasZone = /[zZ]|[+-]\d\d:?\d\d$/.test(iso);
   const hasTime = iso.includes('T');
   const date = new Date(hasZone || !hasTime ? iso : `${iso}Z`);
   return Number.isNaN(date.getTime()) ? new Date(0) : date;
-}
+};
 
-export function relativeTime(iso: string, now: Date = new Date()): string {
+export const relativeTime = (iso: string, now: Date = new Date()): string => {
   const date = parseApiDate(iso);
   const minutes = Math.round((now.getTime() - date.getTime()) / 60_000);
   if (minutes < 1) return 'upravo';
@@ -67,11 +67,11 @@ export function relativeTime(iso: string, now: Date = new Date()): string {
   if (days === 1) return 'juče';
   if (days < 30) return `pre ${days} dana`;
   return date.toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' });
-}
+};
 
 const SPECIES_LABEL: Record<Species, string> = { dog: 'Pas', cat: 'Mačka' };
 
-export function fromAdoption(listing: AdoptionListing): ListingCardData {
+export const fromAdoption = (listing: AdoptionListing): ListingCardData => {
   const pet = listing.pet;
   const sex = pet?.sex === 'male' ? 'mužjak' : pet?.sex === 'female' ? 'ženka' : undefined;
   const age = pet?.age_years != null ? `${pet.age_years} god` : undefined;
@@ -89,9 +89,9 @@ export function fromAdoption(listing: AdoptionListing): ListingCardData {
     species: pet?.species,
     createdAt: listing.created_at,
   };
-}
+};
 
-export function fromUrgent(request: UrgentRequest): ListingCardData {
+export const fromUrgent = (request: UrgentRequest): ListingCardData => {
   const kind = urgentKind(request.type);
   const link = kind === 'urgent' ? ['/urgentno', request.id] : ['/izgubljeno-nadjeno', request.id];
   return {
@@ -105,9 +105,9 @@ export function fromUrgent(request: UrgentRequest): ListingCardData {
     species: request.species,
     createdAt: request.created_at,
   };
-}
+};
 
 /** Newest first, using the API's UTC timestamps. */
-export function byNewest(a: ListingCardData, b: ListingCardData): number {
+export const byNewest = (a: ListingCardData, b: ListingCardData): number => {
   return parseApiDate(b.createdAt).getTime() - parseApiDate(a.createdAt).getTime();
-}
+};

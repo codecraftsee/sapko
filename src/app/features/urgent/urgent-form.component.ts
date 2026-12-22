@@ -38,11 +38,11 @@ const PHONE = /^\+?[\d\s/-]{6,20}$/;
   styleUrls: ['../../shared/post-form.scss', './urgent-form.component.scss'],
 })
 export class UrgentFormComponent {
-  private readonly urgent = inject(UrgentService);
+  readonly #urgent = inject(UrgentService);
   protected readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  readonly #router = inject(Router);
 
-  private readonly model = signal<UrgentModel>({
+  readonly #model = signal<UrgentModel>({
     type: 'blood',
     species: 'dog',
     bloodGroup: 'unknown',
@@ -54,13 +54,13 @@ export class UrgentFormComponent {
     confirmed: false,
   });
   /** The profile may still be loading when the form opens; fill the city once it arrives. */
-  private prefilled = false;
+  #prefilled = false;
 
   /** Read fresh on every check, so a form left open past midnight doesn't accept yesterday. */
   protected readonly today = todayIso;
 
   protected readonly f = form(
-    this.model,
+    this.#model,
     (p) => {
       requiredText(p.title, 'Unesite naslov, npr. šta je potrebno i za koga.');
       maxLength(p.title, 120, { message: 'Naslov može imati najviše 120 znakova.' });
@@ -80,7 +80,7 @@ export class UrgentFormComponent {
         value() ? undefined : { kind: 'confirm', message: 'Potvrdite da su podaci tačni.' },
       );
     },
-    { submission: { action: async () => this.publish() } },
+    { submission: { action: async () => this.#publish() } },
   );
 
   protected readonly types = HELP_TYPE_INFO;
@@ -88,9 +88,9 @@ export class UrgentFormComponent {
     { value: 'dog', label: 'Pas' },
     { value: 'cat', label: 'Mačka' },
   ];
-  protected readonly selectedType = computed(() => helpTypeInfo(this.model().type));
-  protected readonly bloodGroups = computed(() => BLOOD_GROUPS[this.model().species]);
-  protected readonly descriptionLength = computed(() => this.model().description.length);
+  protected readonly selectedType = computed(() => helpTypeInfo(this.#model().type));
+  protected readonly bloodGroups = computed(() => BLOOD_GROUPS[this.#model().species]);
+  protected readonly descriptionLength = computed(() => this.#model().description.length);
 
   protected readonly photos = signal<PickedPhoto[]>([]);
   protected readonly busy = signal(false);
@@ -103,7 +103,7 @@ export class UrgentFormComponent {
   protected readonly coverMisplaced = signal(false);
 
   protected readonly preview = computed<ListingCardData>(() => {
-    const m = this.model();
+    const m = this.#model();
     return {
       id: 'preview',
       kind: 'urgent',
@@ -118,9 +118,9 @@ export class UrgentFormComponent {
   constructor() {
     effect(() => {
       const user = this.auth.user();
-      if (!user || this.prefilled) return;
-      this.prefilled = true;
-      untracked(() => this.model.update((m) => ({ ...m, city: m.city || (user.city ?? '') })));
+      if (!user || this.#prefilled) return;
+      this.#prefilled = true;
+      untracked(() => this.#model.update((m) => ({ ...m, city: m.city || (user.city ?? '') })));
     });
   }
 
@@ -139,20 +139,20 @@ export class UrgentFormComponent {
 
   protected openRequest(): void {
     const id = this.createdId();
-    if (id) void this.router.navigate(['/urgentno', id]);
+    if (id) void this.#router.navigate(['/urgentno', id]);
   }
 
   protected async retryPhotos(): Promise<void> {
     const id = this.createdId();
     if (!id) return;
-    if (await this.sendPhotos(id)) this.openRequest();
+    if (await this.#sendPhotos(id)) this.openRequest();
   }
 
-  private async publish(): Promise<undefined> {
+  async #publish(): Promise<undefined> {
     if (this.busy()) return undefined;
     this.busy.set(true);
     this.error.set('');
-    const m = this.model();
+    const m = this.#model();
     const payload: UrgentPayload = {
       type: m.type,
       species: m.species,
@@ -166,9 +166,9 @@ export class UrgentFormComponent {
     };
     try {
       this.status.set('Objavljujem poziv…');
-      const created = await firstValueFrom(this.urgent.create(payload));
+      const created = await firstValueFrom(this.#urgent.create(payload));
       this.createdId.set(created.id);
-      if (await this.sendPhotos(created.id)) this.openRequest();
+      if (await this.#sendPhotos(created.id)) this.openRequest();
     } catch (e: unknown) {
       this.error.set(apiMessage(e) ?? 'Objava nije uspela. Proverite internet vezu i pokušajte ponovo.');
     } finally {
@@ -179,12 +179,12 @@ export class UrgentFormComponent {
   }
 
   /** Resolves true when everything went up cleanly; otherwise the form stays to show what happened. */
-  private async sendPhotos(requestId: string): Promise<boolean> {
+  async #sendPhotos(requestId: string): Promise<boolean> {
     this.busy.set(true);
     this.status.set('Šaljem fotografije…');
     const { failed, coverMisplaced } = await sendPostPhotos(this.photos, {
-      upload: (file) => this.urgent.uploadPhoto(requestId, file),
-      setCover: (photoId) => this.urgent.setCover(requestId, photoId),
+      upload: (file) => this.#urgent.uploadPhoto(requestId, file),
+      setCover: (photoId) => this.#urgent.setCover(requestId, photoId),
     });
     this.failedPhotos.set(failed);
     this.coverMisplaced.set(coverMisplaced);

@@ -19,43 +19,43 @@ export interface PetPayload {
 
 @Service()
 export class PetService {
-  private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/api/pets`;
+  readonly #http = inject(HttpClient);
+  readonly #base = `${environment.apiUrl}/api/pets`;
 
   /** The logged-in user's pets. */
   mine(): Observable<Pet[]> {
-    return this.http.get<Pet[]>(this.base);
+    return this.#http.get<Pet[]>(this.#base);
   }
 
   get(id: string): Observable<Pet> {
-    return this.http.get<Pet>(`${this.base}/${id}`);
+    return this.#http.get<Pet>(`${this.#base}/${id}`);
   }
 
   create(payload: PetPayload): Observable<Pet> {
-    return this.http.post<Pet>(this.base, payload);
+    return this.#http.post<Pet>(this.#base, payload);
   }
 
   update(id: string, payload: Partial<PetPayload>): Observable<Pet> {
-    return this.http.put<Pet>(`${this.base}/${id}`, payload);
+    return this.#http.put<Pet>(`${this.#base}/${id}`, payload);
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+    return this.#http.delete<void>(`${this.#base}/${id}`);
   }
 
   /** Upload one photo; emits HTTP events so callers can show progress. */
   uploadPhoto(petId: string, file: File): Observable<HttpEvent<PetPhoto>> {
     const body = new FormData();
     body.append('file', file);
-    return this.http.post<PetPhoto>(`${this.base}/${petId}/photos`, body, { reportProgress: true, observe: 'events' });
+    return this.#http.post<PetPhoto>(`${this.#base}/${petId}/photos`, body, { reportProgress: true, observe: 'events' });
   }
 
   deletePhoto(petId: string, photoId: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${petId}/photos/${photoId}`);
+    return this.#http.delete<void>(`${this.#base}/${petId}/photos/${photoId}`);
   }
 
   /** Make a photo the cover (first); returns the reordered list. */
   setCover(petId: string, photoId: string): Observable<PetPhoto[]> {
-    return this.http.post<PetPhoto[]>(`${this.base}/${petId}/photos/${photoId}/cover`, {});
+    return this.#http.post<PetPhoto[]>(`${this.#base}/${petId}/photos/${photoId}/cover`, {});
   }
 }

@@ -870,7 +870,7 @@ interface ReportCard {
   `],
 })
 export class LostFoundComponent {
-  private svc = inject(UrgentService);
+  #svc = inject(UrgentService);
 
   readonly speciesOptions: { label: string; value: Species | undefined }[] = [
     { label: 'Svi', value: undefined },
@@ -901,22 +901,22 @@ export class LostFoundComponent {
     }
   });
 
-  private petsSub?: Subscription;
-  private matchesSub?: Subscription;
-  private countsSub?: Subscription;
+  #petsSub?: Subscription;
+  #matchesSub?: Subscription;
+  #countsSub?: Subscription;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
-      this.petsSub?.unsubscribe();
-      this.matchesSub?.unsubscribe();
-      this.countsSub?.unsubscribe();
+      this.#petsSub?.unsubscribe();
+      this.#matchesSub?.unsubscribe();
+      this.#countsSub?.unsubscribe();
     });
     // Refetch pets + counts whenever tab or species changes.
     effect(() => {
       this.activeTab();
       this.species();
       this.loadPets();
-      this.loadCounts();
+      this.#loadCounts();
     });
   }
 
@@ -932,7 +932,7 @@ export class LostFoundComponent {
     return this.matchesByReport()[reportId]?.length ?? 0;
   }
 
-  private filtersForTab(tab: Tab): { type: UrgentType; status?: UrgentStatus; species?: Species } {
+  #filtersForTab(tab: Tab): { type: UrgentType; status?: UrgentStatus; species?: Species } {
     const species = this.species();
     switch (tab) {
       case 'lost':     return { type: 'lost_pet', species };
@@ -947,13 +947,13 @@ export class LostFoundComponent {
     this.petsError.set(false);
     this.matchesByReport.set({});
     // Drop slower earlier requests so they can't overwrite the newer tab's results.
-    this.petsSub?.unsubscribe();
-    this.matchesSub?.unsubscribe();
-    this.petsSub = this.svc.list(this.filtersForTab(tab)).subscribe({
+    this.#petsSub?.unsubscribe();
+    this.#matchesSub?.unsubscribe();
+    this.#petsSub = this.#svc.list(this.#filtersForTab(tab)).subscribe({
       next: (rows) => {
-        this.pets.set(rows.map(r => this.toCard(r, tab)));
+        this.pets.set(rows.map(r => this.#toCard(r, tab)));
         this.petsLoading.set(false);
-        if (tab !== 'reunited') this.loadMatchesFor(rows);
+        if (tab !== 'reunited') this.#loadMatchesFor(rows);
       },
       error: () => {
         this.pets.set([]);
@@ -963,14 +963,14 @@ export class LostFoundComponent {
     });
   }
 
-  private loadMatchesFor(rows: UrgentRequest[]): void {
+  #loadMatchesFor(rows: UrgentRequest[]): void {
     const withGeo = rows.filter(r => r.id && r.lat != null && r.lng != null).slice(0, 12);
     if (withGeo.length === 0) return;
-    this.matchesSub = forkJoin(
+    this.#matchesSub = forkJoin(
       Object.fromEntries(
         withGeo.map(r => [
           r.id,
-          this.svc.potentialMatches(r.id).pipe(catchError(() => of([] as MatchSuggestion[]))),
+          this.#svc.potentialMatches(r.id).pipe(catchError(() => of([] as MatchSuggestion[]))),
         ]),
       ),
     ).subscribe(map => {
@@ -982,12 +982,12 @@ export class LostFoundComponent {
     });
   }
 
-  private loadCounts(): void {
+  #loadCounts(): void {
     const species = this.species();
     const count = (filters: Parameters<UrgentService['list']>[0]) =>
-      this.svc.list(filters).pipe(map((rs) => rs.length), catchError(() => of(0)));
-    this.countsSub?.unsubscribe();
-    this.countsSub = forkJoin([
+      this.#svc.list(filters).pipe(map((rs) => rs.length), catchError(() => of(0)));
+    this.#countsSub?.unsubscribe();
+    this.#countsSub = forkJoin([
       count({ type: 'lost_pet', species }),
       count({ type: 'injured_stray', species }),
       count({ type: 'lost_pet', status: 'resolved', species }),
@@ -998,7 +998,7 @@ export class LostFoundComponent {
     });
   }
 
-  private toCard(r: UrgentRequest, tab: Tab): ReportCard {
+  #toCard(r: UrgentRequest, tab: Tab): ReportCard {
     return {
       id: r.id,
       name: r.title,
@@ -1013,7 +1013,7 @@ export class LostFoundComponent {
   }
 }
 
-function initialTabFrom(route: ActivatedRoute): Tab {
+const initialTabFrom = (route: ActivatedRoute): Tab => {
   const v = route.snapshot.queryParamMap.get('tab');
   return v === 'lost' || v === 'found' || v === 'reunited' ? v : 'lost';
-}
+};

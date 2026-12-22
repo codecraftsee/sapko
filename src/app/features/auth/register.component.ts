@@ -69,13 +69,13 @@ const PHONE = /^\+?[\d\s/-]{6,20}$/;
   `,
 })
 export class RegisterComponent {
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  readonly #auth = inject(AuthService);
+  readonly #router = inject(Router);
+  readonly #route = inject(ActivatedRoute);
 
-  private readonly model = signal({ email: '', full_name: '', city: '', phone: '', password: '' });
+  readonly #model = signal({ email: '', full_name: '', city: '', phone: '', password: '' });
   protected readonly f = form(
-    this.model,
+    this.#model,
     (p) => {
       required(p.email, { message: 'Unesite email.' });
       email(p.email, { message: 'Unesite ispravan email.' });
@@ -88,18 +88,18 @@ export class RegisterComponent {
       required(p.password, { message: 'Unesite lozinku.' });
       minLength(p.password, 8, { message: 'Lozinka mora imati najmanje 8 znakova.' });
     },
-    { submission: { action: async () => this.register() } },
+    { submission: { action: async () => this.#register() } },
   );
   protected readonly error = signal<string | null>(null);
-  private readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-  protected readonly returnParams = computed(() => (this.returnUrl ? { returnUrl: this.returnUrl } : {}));
+  readonly #returnUrl = this.#route.snapshot.queryParamMap.get('returnUrl');
+  protected readonly returnParams = computed(() => (this.#returnUrl ? { returnUrl: this.#returnUrl } : {}));
 
-  private async register(): Promise<undefined> {
+  async #register(): Promise<undefined> {
     this.error.set(null);
-    const m = this.model();
+    const m = this.#model();
     try {
       await firstValueFrom(
-        this.auth.register({
+        this.#auth.register({
           email: m.email.trim(),
           password: m.password,
           full_name: m.full_name.trim(),
@@ -107,8 +107,8 @@ export class RegisterComponent {
           phone: m.phone.trim() || undefined,
         }),
       );
-      this.auth.loadCurrentUser().subscribe();
-      await this.router.navigateByUrl(safeReturnUrl(this.returnUrl));
+      this.#auth.loadCurrentUser().subscribe();
+      await this.#router.navigateByUrl(safeReturnUrl(this.#returnUrl));
     } catch (e) {
       this.error.set(apiMessage(e) ?? 'Registracija nije uspela. Proverite internet vezu.');
     }

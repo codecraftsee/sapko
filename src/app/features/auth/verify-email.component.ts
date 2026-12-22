@@ -51,43 +51,43 @@ export class VerifyEmailComponent {
    * /me request may still be in flight while this page already has its answer.
    */
   protected readonly hasSession = this.auth.accessToken !== null;
-  private run = 0;
+  #run = 0;
 
   constructor() {
     // The router reuses this page when only ?token= changes, so verify on every new token.
     effect(() => {
       const token = this.token();
-      untracked(() => void this.verify(token));
+      untracked(() => void this.#verify(token));
     });
   }
 
-  private async verify(raw: string | string[] | undefined): Promise<void> {
-    const run = ++this.run;
+  async #verify(raw: string | string[] | undefined): Promise<void> {
+    const run = ++this.#run;
     this.state.set('loading');
     const token = (Array.isArray(raw) ? raw[0] : raw)?.trim();
     if (!token) {
-      this.show(run, 'failed', 'Link nije potpun. Otvorite ga direktno iz emaila.');
+      this.#show(run, 'failed', 'Link nije potpun. Otvorite ga direktno iz emaila.');
       return;
     }
     try {
       const res = await firstValueFrom(this.auth.verifyEmail(token));
-      this.show(run, 'verified', res.message);
+      this.#show(run, 'verified', res.message);
       // Refresh is_verified, so "Moj nalog" stops asking to confirm.
       if (this.hasSession) this.auth.loadCurrentUser().subscribe({ error: () => undefined });
     } catch (e) {
-      this.show(run, 'failed', failureText(e));
+      this.#show(run, 'failed', failureText(e));
     }
   }
 
   /** Only the newest verification may change the page (an older one can answer later). */
-  private show(run: number, state: State, text: string): void {
-    if (run !== this.run) return;
+  #show(run: number, state: State, text: string): void {
+    if (run !== this.#run) return;
     this.message.set(text);
     this.state.set(state);
   }
 }
 
-function failureText(e: unknown): string {
+const failureText = (e: unknown): string => {
   if (apiStatus(e) === 0) return 'Potvrda nije uspela. Proverite internet vezu i otvorite link ponovo.';
   const detail = apiMessage(e);
   if (detail === 'Token je istekao') return 'Link je istekao (važi 24 sata).';
@@ -95,4 +95,4 @@ function failureText(e: unknown): string {
     return 'Link nije važeći. Ako ste u međuvremenu zatražili novi, otvorite link iz najnovijeg emaila.';
   }
   return detail ?? 'Potvrda nije uspela. Pokušajte ponovo.';
-}
+};

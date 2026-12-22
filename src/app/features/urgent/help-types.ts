@@ -20,13 +20,13 @@ export const HELP_TYPE_INFO: readonly HelpTypeInfo[] = [
   { type: 'other', label: 'Ostalo', hint: 'Smeštaj, prevoz i drugo', icon: 'alert', titleExample: 'npr. Hitno potreban privremeni smeštaj' },
 ];
 
-export function isHelpType(type: UrgentType): type is HelpType {
+export const isHelpType = (type: UrgentType): type is HelpType => {
   return HELP_TYPE_INFO.some((info) => info.type === type);
-}
+};
 
-export function helpTypeInfo(type: HelpType): HelpTypeInfo {
+export const helpTypeInfo = (type: HelpType): HelpTypeInfo => {
   return HELP_TYPE_INFO.find((info) => info.type === type) ?? HELP_TYPE_INFO[HELP_TYPE_INFO.length - 1];
-}
+};
 
 /** Blood groups a donor match can use, per species; `unknown` means the poster doesn't know. */
 export const BLOOD_GROUPS: Record<Species, readonly { value: BloodGroup; label: string }[]> = {
@@ -43,16 +43,16 @@ export const BLOOD_GROUPS: Record<Species, readonly { value: BloodGroup; label: 
   ],
 };
 
-export function bloodGroupLabel(group: unknown): string | null {
+export const bloodGroupLabel = (group: unknown): string | null => {
   for (const groups of Object.values(BLOOD_GROUPS)) {
     const found = groups.find((g) => g.value === group);
     if (found && found.value !== 'unknown') return found.label;
   }
   return null;
-}
+};
 
 /** Today as `yyyy-mm-dd` in the user's time zone, the format of `<input type="date">`. */
-export function todayIso(now: Date = new Date()): string {
+export const todayIso = (now: Date = new Date()): string => {
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+};

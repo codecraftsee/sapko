@@ -48,7 +48,7 @@ export class IconComponent {
   readonly name = input.required<IconName>();
   readonly size = input(20);
   readonly stroke = input(2);
-  private readonly sanitizer = inject(DomSanitizer);
+  readonly #sanitizer = inject(DomSanitizer);
   // Safe to bypass: the markup comes only from the constant PATHS table above.
-  protected readonly svg = computed<SafeHtml>(() => this.sanitizer.bypassSecurityTrustHtml(PATHS[this.name()]));
+  protected readonly svg = computed<SafeHtml>(() => this.#sanitizer.bypassSecurityTrustHtml(PATHS[this.name()]));
 }

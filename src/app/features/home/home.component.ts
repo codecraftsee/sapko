@@ -56,9 +56,9 @@ const HELP_BADGE: Record<string, string> = {
   styleUrl: './home.component.scss',
 })
 export class HomeComponent implements OnInit {
-  private readonly adoption = inject(AdoptionService);
-  private readonly urgent = inject(UrgentService);
-  private readonly router = inject(Router);
+  readonly #adoption = inject(AdoptionService);
+  readonly #urgent = inject(UrgentService);
+  readonly #router = inject(Router);
 
   protected readonly intents: Intent[] = [
     { title: 'Udomite ljubimca', text: 'Psi i mačke koji čekaju dom', icon: 'heart', tone: 'adopt', link: '/udomi' },
@@ -89,31 +89,31 @@ export class HomeComponent implements OnInit {
   protected readonly kind = signal<KindFilter>('all');
   protected readonly species = signal<SpeciesFilter>('all');
   /** City search (Signal Forms). Submitting opens the adoption list filtered by that city. */
-  private readonly searchModel = signal({ city: '' });
-  protected readonly searchForm = form(this.searchModel, {
+  readonly #searchModel = signal({ city: '' });
+  protected readonly searchForm = form(this.#searchModel, {
     submission: {
       action: async () => {
-        this.searchCity();
+        this.#searchCity();
         return undefined;
       },
     },
   });
 
-  private readonly cards = signal<ListingCardData[]>([]);
-  private readonly helpRequests = signal<UrgentRequest[]>([]);
+  readonly #cards = signal<ListingCardData[]>([]);
+  readonly #helpRequests = signal<UrgentRequest[]>([]);
 
   protected readonly feed = computed(() =>
-    this.cards()
+    this.#cards()
       .filter((c) => this.kind() === 'all' || c.kind === this.kind())
       .filter((c) => this.species() === 'all' || c.species === this.species())
       .sort(byNewest)
       .slice(0, FEED_SIZE),
   );
 
-  protected readonly hasAnyListing = computed(() => this.cards().length > 0);
+  protected readonly hasAnyListing = computed(() => this.#cards().length > 0);
 
   protected readonly help = computed<HelpItem[]>(() =>
-    this.helpRequests()
+    this.#helpRequests()
       .slice()
       .sort((a, b) => parseApiDate(b.created_at).getTime() - parseApiDate(a.created_at).getTime())
       .slice(0, 2)
@@ -130,10 +130,10 @@ export class HomeComponent implements OnInit {
   );
 
   protected readonly skeletons = Array.from({ length: 4 }, (_, i) => i);
-  private loadSub?: Subscription;
+  #loadSub?: Subscription;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.loadSub?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => this.#loadSub?.unsubscribe());
   }
 
   ngOnInit(): void {
@@ -144,31 +144,31 @@ export class HomeComponent implements OnInit {
     this.loading.set(true);
     this.adoptionFailed.set(false);
     this.urgentFailed.set(false);
-    const adoption$ = this.adoption.list().pipe(
+    const adoption$ = this.#adoption.list().pipe(
       map((rows) => rows.map(fromAdoption)),
       catchError(() => {
         this.adoptionFailed.set(true);
         return of<ListingCardData[]>([]);
       }),
     );
-    const urgent$ = this.urgent.list().pipe(
+    const urgent$ = this.#urgent.list().pipe(
       catchError(() => {
         this.urgentFailed.set(true);
         return of<UrgentRequest[]>([]);
       }),
     );
     // A retry replaces any request still in flight.
-    this.loadSub?.unsubscribe();
-    this.loadSub = forkJoin([adoption$, urgent$]).subscribe(([adoptionCards, requests]) => {
-      this.cards.set([...adoptionCards, ...requests.map(fromUrgent)]);
-      this.helpRequests.set(requests.filter((r) => HELP_TYPES.includes(r.type)));
+    this.#loadSub?.unsubscribe();
+    this.#loadSub = forkJoin([adoption$, urgent$]).subscribe(([adoptionCards, requests]) => {
+      this.#cards.set([...adoptionCards, ...requests.map(fromUrgent)]);
+      this.#helpRequests.set(requests.filter((r) => HELP_TYPES.includes(r.type)));
       this.loading.set(false);
     });
   }
 
-  private searchCity(): void {
-    const grad = this.searchModel().city.trim();
-    void this.router.navigate(['/udomi'], { queryParams: grad ? { grad } : {} });
+  #searchCity(): void {
+    const grad = this.#searchModel().city.trim();
+    void this.#router.navigate(['/udomi'], { queryParams: grad ? { grad } : {} });
   }
 
   protected resetFilters(): void {

@@ -10,9 +10,9 @@ export const DEFAULT_TITLE = 'Šapko — Udomi, pomozi, postani donor';
  */
 @Injectable()
 export class SapkoTitleStrategy extends TitleStrategy {
-  private readonly title = inject(Title);
+  readonly #title = inject(Title);
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
-    this.title.setTitle(this.buildTitle(snapshot) ?? DEFAULT_TITLE);
+    this.#title.setTitle(this.buildTitle(snapshot) ?? DEFAULT_TITLE);
   }
 }

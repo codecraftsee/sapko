@@ -34,10 +34,10 @@ export class ShareButtonComponent {
   readonly label = input('Podeli oglas');
 
   protected readonly copied = signal(false);
-  private timer?: ReturnType<typeof setTimeout>;
+  #timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.#timer));
   }
 
   protected async share(): Promise<void> {
@@ -48,8 +48,8 @@ export class ShareButtonComponent {
       } else {
         await navigator.clipboard.writeText(url);
         this.copied.set(true);
-        clearTimeout(this.timer);
-        this.timer = setTimeout(() => this.copied.set(false), 2500);
+        clearTimeout(this.#timer);
+        this.#timer = setTimeout(() => this.copied.set(false), 2500);
       }
     } catch {
       // The person closed the share sheet; nothing to do.

@@ -205,7 +205,7 @@ interface NavLink {
 })
 export class NavComponent {
   protected readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  readonly #router = inject(Router);
 
   protected readonly links: NavLink[] = [
     { path: '/udomi', label: 'Udomljavanje' },
@@ -227,17 +227,17 @@ export class NavComponent {
 
   private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
   private readonly firstSheetLink = viewChild<ElementRef<HTMLAnchorElement>>('firstSheetLink');
-  private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
+  readonly #document = inject(DOCUMENT);
+  readonly #injector = inject(Injector);
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    this.router.events
+    this.#router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(destroyRef))
       .subscribe(() => this.menuOpen.set(false));
 
     // Widening the window past the phone breakpoint hides the sheet; close it so the page isn't left inert.
-    const view = this.document.defaultView;
+    const view = this.#document.defaultView;
     const wide = typeof view?.matchMedia === 'function' ? view.matchMedia('(min-width: 901px)') : undefined;
     const onWide = (e: MediaQueryListEvent) => e.matches && this.menuOpen.set(false);
     wide?.addEventListener('change', onWide);
@@ -248,12 +248,12 @@ export class NavComponent {
     let wasOpen = false;
     effect(() => {
       const open = this.menuOpen();
-      for (const el of this.document.querySelectorAll('main, app-site-footer, app-bottom-nav')) {
+      for (const el of this.#document.querySelectorAll('main, app-site-footer, app-bottom-nav')) {
         el.toggleAttribute('inert', open);
       }
-      this.document.body.style.overflow = open ? 'hidden' : '';
+      this.#document.body.style.overflow = open ? 'hidden' : '';
       if (open) {
-        afterNextRender(() => this.firstSheetLink()?.nativeElement.focus(), { injector: this.injector });
+        afterNextRender(() => this.firstSheetLink()?.nativeElement.focus(), { injector: this.#injector });
       } else if (wasOpen) {
         this.menuButton()?.nativeElement.focus();
       }
@@ -268,6 +268,6 @@ export class NavComponent {
   logout(): void {
     this.auth.logout();
     this.menuOpen.set(false);
-    void this.router.navigateByUrl('/');
+    void this.#router.navigateByUrl('/');
   }
 }

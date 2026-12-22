@@ -66,7 +66,7 @@ export class PhotoGalleryComponent {
    * Back to the cover whenever a different set of photos arrives. Keyed on the URLs rather than the
    * array, which parents rebuild on every change to the post (e.g. a status update).
    */
-  private readonly photosKey = computed(() => this.photos().join('\n'));
-  protected readonly selected = linkedSignal({ source: this.photosKey, computation: () => 0 });
+  readonly #photosKey = computed(() => this.photos().join('\n'));
+  protected readonly selected = linkedSignal({ source: this.#photosKey, computation: () => 0 });
   protected readonly main = computed(() => this.photos()[this.selected()] ?? this.photos()[0]);
 }

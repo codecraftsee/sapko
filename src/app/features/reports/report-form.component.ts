@@ -353,14 +353,14 @@ const CONFIGS: Record<ReportKind, KindConfig> = {
 export class ReportFormComponent {
   kind = input.required<ReportKind>();
 
-  private svc = inject(UrgentService);
-  private router = inject(Router);
+  #svc = inject(UrgentService);
+  #router = inject(Router);
 
   cfg = computed(() => CONFIGS[this.kind()]);
 
-  private readonly model = signal<ReportModel>({ species: 'dog', title: '', city: '', description: '', phone: '' });
+  readonly #model = signal<ReportModel>({ species: 'dog', title: '', city: '', description: '', phone: '' });
   protected readonly f = form(
-    this.model,
+    this.#model,
     (p) => {
       requiredText(p.title, 'Unesite naslov, npr. ko je nestao ili pronađen i gde.');
       maxLength(p.title, 200, { message: 'Naslov može imati najviše 200 znakova.' });
@@ -374,7 +374,7 @@ export class ReportFormComponent {
           : { kind: 'phone', message: 'Unesite broj telefona, npr. 064 123 4567.' },
       );
     },
-    { submission: { action: async () => this.submit() } },
+    { submission: { action: async () => this.#submit() } },
   );
 
   lat = signal<number | null>(null);
@@ -388,8 +388,8 @@ export class ReportFormComponent {
   /** Set when the report was created but its page couldn't be opened, so it isn't posted twice. */
   protected readonly createdId = signal<string | null>(null);
   // Plain counters, never rendered: they only let a late HTTP reply see that a newer one superseded it.
-  private duplicateCheck = 0;
-  private geocodeRequest = 0;
+  #duplicateCheck = 0;
+  #geocodeRequest = 0;
 
   /** Similar reports nearby that the user hasn't yet said are a different animal. */
   protected readonly duplicatesPending = computed(() => this.duplicates().length > 0 && !this.forceNew());
@@ -397,35 +397,35 @@ export class ReportFormComponent {
   protected setSpecies(species: Species): void {
     this.f.species().value.set(species);
     // Duplicates are matched by species, so check again for the new one.
-    this.runDuplicateCheck();
+    this.#runDuplicateCheck();
   }
 
   onPickLocation(e: { lat: number; lng: number }): void {
     this.lat.set(e.lat);
     this.lng.set(e.lng);
-    this.reverseGeocode(e.lat, e.lng);
-    this.runDuplicateCheck();
+    this.#reverseGeocode(e.lat, e.lng);
+    this.#runDuplicateCheck();
   }
 
-  private reverseGeocode(lat: number, lng: number): void {
-    const request = ++this.geocodeRequest;
+  #reverseGeocode(lat: number, lng: number): void {
+    const request = ++this.#geocodeRequest;
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1&accept-language=sr`;
     fetch(url, { headers: { 'Accept': 'application/json' } })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         // A newer pin, or a cleared one, wins over a slow reply.
-        if (request !== this.geocodeRequest || !data?.address) return;
+        if (request !== this.#geocodeRequest || !data?.address) return;
         const a = data.address;
         const city = a.city || a.town || a.village || a.municipality || a.county;
         // Don't clobber a value the user already typed.
-        if (city && !this.model().city.trim()) this.f.city().value.set(city);
+        if (city && !this.#model().city.trim()) this.f.city().value.set(city);
       })
       .catch(() => { /* offline or rate-limited — leave the field for the user */ });
   }
 
   onClearLocation(): void {
-    this.duplicateCheck += 1;
-    this.geocodeRequest += 1;
+    this.#duplicateCheck += 1;
+    this.#geocodeRequest += 1;
     this.lat.set(null);
     this.lng.set(null);
     this.duplicates.set([]);
@@ -433,17 +433,17 @@ export class ReportFormComponent {
     this.checkingDuplicates.set(false);
   }
 
-  private runDuplicateCheck(): void {
+  #runDuplicateCheck(): void {
     const lat = this.lat();
     const lng = this.lng();
     if (lat == null || lng == null) return;
-    const check = ++this.duplicateCheck;
+    const check = ++this.#duplicateCheck;
     this.checkingDuplicates.set(true);
     this.forceNew.set(false);
-    this.svc
+    this.#svc
       .list({
         type: this.cfg().type,
-        species: this.model().species,
+        species: this.#model().species,
         near_lat: lat,
         near_lng: lng,
         radius_m: 500,
@@ -451,29 +451,29 @@ export class ReportFormComponent {
       })
       .subscribe({
         next: (rows) => {
-          if (check !== this.duplicateCheck) return;
+          if (check !== this.#duplicateCheck) return;
           this.duplicates.set(rows.slice(0, 5));
           this.checkingDuplicates.set(false);
         },
         error: () => {
-          if (check !== this.duplicateCheck) return;
+          if (check !== this.#duplicateCheck) return;
           this.duplicates.set([]);
           this.checkingDuplicates.set(false);
         },
       });
   }
 
-  private async submit(): Promise<undefined> {
+  async #submit(): Promise<undefined> {
     if (this.submitting() || this.createdId() || this.checkingDuplicates() || this.duplicatesPending()) {
       return undefined;
     }
     this.errorMsg.set('');
     this.submitting.set(true);
-    const m = this.model();
+    const m = this.#model();
     let id: string;
     try {
       const created = await firstValueFrom(
-        this.svc.create({
+        this.#svc.create({
           type: this.cfg().type,
           species: m.species,
           title: m.title.trim(),
@@ -492,7 +492,7 @@ export class ReportFormComponent {
     }
     // Open the new report, where the author also sees possible matches. If that fails (e.g. the
     // page's code can't load), the report still exists: lock the form and link to it instead.
-    const opened = await this.router.navigate(['/izgubljeno-nadjeno', id]).catch(() => false);
+    const opened = await this.#router.navigate(['/izgubljeno-nadjeno', id]).catch(() => false);
     if (!opened) this.createdId.set(id);
     this.submitting.set(false);
     return undefined;

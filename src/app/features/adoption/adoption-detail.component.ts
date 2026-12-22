@@ -27,9 +27,9 @@ const SIZE_LABEL = { small: 'Mali', medium: 'Srednji', large: 'Veliki' } as cons
   styleUrl: '../../shared/post-detail.scss',
 })
 export class AdoptionDetailComponent {
-  private readonly adoption = inject(AdoptionService);
-  private readonly auth = inject(AuthService);
-  private readonly title = inject(Title);
+  readonly #adoption = inject(AdoptionService);
+  readonly #auth = inject(AuthService);
+  readonly #title = inject(Title);
 
   /** Route param `:id` (withComponentInputBinding). */
   readonly id = input.required<string>();
@@ -50,7 +50,7 @@ export class AdoptionDetailComponent {
   });
   protected readonly isOwner = computed(() => {
     const l = this.listing();
-    const me = this.auth.user();
+    const me = this.#auth.user();
     return !!l && !!me && (l.owner?.id === me.id || l.pet?.owner_id === me.id);
   });
   protected readonly facts = computed<Fact[]>(() => {
@@ -78,9 +78,9 @@ export class AdoptionDetailComponent {
     this.failed.set(false);
     this.notFound.set(false);
     try {
-      const listing = await firstValueFrom(this.adoption.get(id));
+      const listing = await firstValueFrom(this.#adoption.get(id));
       this.listing.set(listing);
-      this.title.setTitle(`${listing.pet?.name ?? 'Udomljavanje'} — Šapko`);
+      this.#title.setTitle(`${listing.pet?.name ?? 'Udomljavanje'} — Šapko`);
     } catch (e) {
       if (apiStatus(e) === 404) this.notFound.set(true);
       else this.failed.set(true);
@@ -95,7 +95,7 @@ export class AdoptionDetailComponent {
     this.acting.set(true);
     this.actionError.set('');
     try {
-      const updated = await firstValueFrom(this.adoption.update(l.id, { status }));
+      const updated = await firstValueFrom(this.#adoption.update(l.id, { status }));
       this.listing.set({ ...l, status: updated.status });
     } catch (e) {
       this.actionError.set(apiMessage(e) ?? 'Promena nije uspela. Pokušajte ponovo.');
@@ -106,11 +106,11 @@ export class AdoptionDetailComponent {
 
 }
 
-function years(n: number): string {
+const years = (n: number): string => {
   if (n === 0) return 'manje od godinu dana';
   const lastTwo = n % 100;
   const last = n % 10;
   if (last === 1 && lastTwo !== 11) return `${n} godina`;
   if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return `${n} godine`;
   return `${n} godina`;
-}
+};
