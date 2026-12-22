@@ -35,15 +35,15 @@ const MIN_AGE = 1;
 const MAX_AGE = 8;
 
 /** Parses "27,5" or "27.5"; null when empty or not a number. */
-export function parseWeight(value: string): number | null {
+export const parseWeight = (value: string): number | null => {
   const v = value.trim().replace(',', '.');
   if (!v) return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
-}
+};
 
 /** Why the pet may not qualify as a donor, in the owner's words; empty when nothing stands out. */
-export function eligibilityNotes(species: Species, weightKg: number | null, ageYears: number | null): string[] {
+export const eligibilityNotes = (species: Species, weightKg: number | null, ageYears: number | null): string[] => {
   const notes: string[] = [];
   const minWeight = MIN_WEIGHT_KG[species];
   if (weightKg != null && weightKg > 0 && weightKg < minWeight) {
@@ -53,7 +53,7 @@ export function eligibilityNotes(species: Species, weightKg: number | null, ageY
     notes.push(`Donori obično imaju između ${MIN_AGE} i ${MAX_AGE} godina.`);
   }
   return notes;
-}
+};
 
 /** Register a pet as a blood donor: creates the pet, then its donor registration. */
 @Component({
@@ -63,18 +63,18 @@ export function eligibilityNotes(species: Species, weightKg: number | null, ageY
   styleUrls: ['../../shared/post-form.scss', './donor-form.component.scss'],
 })
 export class DonorFormComponent {
-  private readonly pets = inject(PetService);
-  private readonly donors = inject(DonorService);
-  private readonly auth = inject(AuthService);
+  readonly #pets = inject(PetService);
+  readonly #donors = inject(DonorService);
+  readonly #auth = inject(AuthService);
 
-  private readonly model = signal<DonorModel>(this.emptyModel());
+  readonly #model = signal<DonorModel>(this.#emptyModel());
   /** The profile may still be loading when the form opens; fill city and phone once it arrives. */
-  private prefilled = false;
+  #prefilled = false;
 
   protected readonly today = todayIso;
 
   protected readonly f = form(
-    this.model,
+    this.#model,
     (p) => {
       requiredText(p.name, 'Unesite ime ljubimca.');
       maxLength(p.name, 60, { message: 'Ime može imati najviše 60 znakova.' });
@@ -103,7 +103,7 @@ export class DonorFormComponent {
         value() ? undefined : { kind: 'consent', message: 'Bez saglasnosti ne možemo da prijavimo ljubimca.' },
       );
     },
-    { submission: { action: async () => this.register() } },
+    { submission: { action: async () => this.#register() } },
   );
 
   protected readonly busy = signal(false);
@@ -111,15 +111,15 @@ export class DonorFormComponent {
   /** The name of the pet just registered; shows the confirmation instead of the form. */
   protected readonly registered = signal<string | null>(null);
   /** Set once the pet exists, so a retry after a failed registration doesn't create a second pet. */
-  private createdPetId: string | null = null;
+  #createdPetId: string | null = null;
 
   protected readonly speciesOptions: { value: Species; label: string }[] = [
     { value: 'dog', label: 'Pas' },
     { value: 'cat', label: 'Mačka' },
   ];
-  protected readonly bloodGroups = computed(() => BLOOD_GROUPS[this.model().species]);
+  protected readonly bloodGroups = computed(() => BLOOD_GROUPS[this.#model().species]);
   protected readonly notes = computed(() => {
-    const m = this.model();
+    const m = this.#model();
     return eligibilityNotes(m.species, parseWeight(m.weight), m.age.trim() ? Number(m.age.trim()) : null);
   });
 
@@ -130,10 +130,10 @@ export class DonorFormComponent {
     // (and the view) to it, so it isn't missed and screen readers announce it.
     effect(() => this.doneTitle()?.nativeElement.focus());
     effect(() => {
-      const user = this.auth.user();
-      if (!user || this.prefilled) return;
-      this.prefilled = true;
-      untracked(() => this.prefillContact());
+      const user = this.#auth.user();
+      if (!user || this.#prefilled) return;
+      this.#prefilled = true;
+      untracked(() => this.#prefillContact());
     });
   }
 
@@ -146,13 +146,13 @@ export class DonorFormComponent {
 
   /** Start over for another pet; keeps the owner's city and phone. */
   protected registerAnother(): void {
-    this.createdPetId = null;
+    this.#createdPetId = null;
     this.registered.set(null);
-    this.f().reset(this.emptyModel());
-    this.prefillContact();
+    this.f().reset(this.#emptyModel());
+    this.#prefillContact();
   }
 
-  private emptyModel(): DonorModel {
+  #emptyModel(): DonorModel {
     return {
       species: 'dog',
       name: '',
@@ -168,24 +168,24 @@ export class DonorFormComponent {
     };
   }
 
-  private prefillContact(): void {
-    const user = this.auth.user();
+  #prefillContact(): void {
+    const user = this.#auth.user();
     if (!user) return;
-    this.model.update((m) => ({ ...m, city: m.city || (user.city ?? ''), phone: m.phone || (user.phone ?? '') }));
+    this.#model.update((m) => ({ ...m, city: m.city || (user.city ?? ''), phone: m.phone || (user.phone ?? '') }));
   }
 
-  private async register(): Promise<undefined> {
+  async #register(): Promise<undefined> {
     if (this.busy()) return undefined;
     this.busy.set(true);
     this.error.set('');
-    const m = this.model();
+    const m = this.#model();
     try {
       // City and phone live on the account; vets see them with the registration.
-      const user = this.auth.user();
+      const user = this.#auth.user();
       const city = m.city.trim();
       const phone = m.phone.trim();
       if (city !== (user?.city ?? '') || phone !== (user?.phone ?? '')) {
-        await firstValueFrom(this.auth.updateProfile({ city, phone }));
+        await firstValueFrom(this.#auth.updateProfile({ city, phone }));
       }
       const payload: PetPayload = {
         species: m.species,
@@ -196,24 +196,24 @@ export class DonorFormComponent {
         breed: m.breed.trim() || null,
       };
       // On a retry the pet already exists: update it with any edits instead of creating another.
-      const retry = this.createdPetId !== null;
-      let petId = this.createdPetId;
+      const retry = this.#createdPetId !== null;
+      let petId = this.#createdPetId;
       if (petId) {
-        await firstValueFrom(this.pets.update(petId, payload));
+        await firstValueFrom(this.#pets.update(petId, payload));
       } else {
-        petId = (await firstValueFrom(this.pets.create(payload))).id;
-        this.createdPetId = petId;
+        petId = (await firstValueFrom(this.#pets.create(payload))).id;
+        this.#createdPetId = petId;
       }
       const donor = { blood_group: m.bloodGroup, last_donation_date: m.lastDonation || null };
       try {
-        await firstValueFrom(this.donors.create({ pet_id: petId, ...donor, consent: m.consent }));
+        await firstValueFrom(this.#donors.create({ pet_id: petId, ...donor, consent: m.consent }));
       } catch (e: unknown) {
         // On a retry, 409 means the earlier attempt did register and only its answer was lost:
         // apply the form's current values to that registration instead of showing an error.
         if (!retry || apiStatus(e) !== 409) throw e;
-        const existing = (await firstValueFrom(this.donors.mine())).find((r) => r.pet_id === petId);
+        const existing = (await firstValueFrom(this.#donors.mine())).find((r) => r.pet_id === petId);
         if (!existing) throw e;
-        await firstValueFrom(this.donors.update(existing.id, { ...donor, active: true }));
+        await firstValueFrom(this.#donors.update(existing.id, { ...donor, active: true }));
       }
       this.registered.set(payload.name);
     } catch (e: unknown) {

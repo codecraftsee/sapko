@@ -24,19 +24,19 @@ describe('VerifyEmailComponent', () => {
   afterEach(() => http.verify());
 
   /** Navigate and let the lazy-loaded page render (not awaited: its request stays pending). */
-  async function open(url: string): Promise<void> {
+  const open = async (url: string): Promise<void> => {
     void harness.navigateByUrl(url);
     for (let i = 0; i < 100 && !harness.routeNativeElement?.querySelector('h1'); i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Potvrda email adrese');
-  }
+  };
 
-  async function text(): Promise<string> {
+  const text = async (): Promise<string> => {
     await new Promise((resolve) => setTimeout(resolve)); // let the awaited response settle
     await harness.fixture.whenStable();
     return (harness.routeNativeElement?.textContent ?? '').replace(/\s+/g, ' ');
-  }
+  };
 
   it('confirms the address with the token from the link', async () => {
     await open('/potvrda-emaila?token=abc');

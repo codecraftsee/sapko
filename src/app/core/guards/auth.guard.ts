@@ -10,6 +10,6 @@ export const authGuard: CanActivateFn = (_route, state) => {
 };
 
 /** A same-site path to return to after login; anything else (absent, external, `//host`) falls back to home. */
-export function safeReturnUrl(value: string | null | undefined): string {
+export const safeReturnUrl = (value: string | null | undefined): string => {
   return value && value.startsWith('/') && !value.startsWith('//') ? value : '/';
-}
+};

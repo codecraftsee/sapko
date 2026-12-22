@@ -163,7 +163,7 @@ export class PhotoPickerComponent {
 
   protected onFiles(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.add(Array.from(input.files ?? []));
+    this.#add(Array.from(input.files ?? []));
     input.value = '';
   }
 
@@ -175,7 +175,7 @@ export class PhotoPickerComponent {
   protected onDrop(event: DragEvent): void {
     event.preventDefault();
     this.dragOver.set(false);
-    if (!this.disabled()) this.add(Array.from(event.dataTransfer?.files ?? []));
+    if (!this.disabled()) this.#add(Array.from(event.dataTransfer?.files ?? []));
   }
 
   protected makeCover(id: string): void {
@@ -192,7 +192,7 @@ export class PhotoPickerComponent {
     this.messages.set([]);
   }
 
-  private add(files: File[]): void {
+  #add(files: File[]): void {
     const messages: string[] = [];
     const accepted: File[] = [];
     for (const file of files) {

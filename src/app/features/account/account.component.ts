@@ -57,23 +57,23 @@ const PHONE = /^\+?[\d\s/-]{6,20}$/;
 })
 export class AccountComponent implements OnInit {
   protected readonly auth = inject(AuthService);
-  private readonly adoption = inject(AdoptionService);
-  private readonly urgent = inject(UrgentService);
-  private readonly donorService = inject(DonorService);
-  private readonly pets = inject(PetService);
-  private readonly router = inject(Router);
+  readonly #adoption = inject(AdoptionService);
+  readonly #urgent = inject(UrgentService);
+  readonly #donorService = inject(DonorService);
+  readonly #pets = inject(PetService);
+  readonly #router = inject(Router);
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
-  private readonly adoptions = signal<AdoptionListing[]>([]);
-  private readonly requests = signal<UrgentRequest[]>([]);
-  private readonly donorRegs = signal<DonorRegistration[]>([]);
+  readonly #adoptions = signal<AdoptionListing[]>([]);
+  readonly #requests = signal<UrgentRequest[]>([]);
+  readonly #donorRegs = signal<DonorRegistration[]>([]);
   /** Posts with a status change in flight, keyed by source + id. */
   protected readonly busyIds = signal<ReadonlySet<string>>(new Set());
   protected readonly postError = signal('');
 
   protected readonly posts = computed<MyPost[]>(() => {
-    const fromListings = this.adoptions().map((l): MyPost => {
+    const fromListings = this.#adoptions().map((l): MyPost => {
       const card = fromAdoption(l);
       return {
         ...card,
@@ -83,7 +83,7 @@ export class AccountComponent implements OnInit {
         meta: `${l.city} · ${relativeTime(l.created_at)}`,
       };
     });
-    const fromRequests = this.requests().map((r): MyPost => ({
+    const fromRequests = this.#requests().map((r): MyPost => ({
       ...fromUrgent(r),
       source: 'urgent',
       open: r.status === 'open',
@@ -95,7 +95,7 @@ export class AccountComponent implements OnInit {
   });
 
   protected readonly donors = computed<MyDonor[]>(() =>
-    this.donorRegs().map((d) => {
+    this.#donorRegs().map((d) => {
       const species = d.pet?.species === 'cat' ? 'Mačka' : 'Pas';
       const group = bloodGroupLabel(d.blood_group);
       const last = d.last_donation_date ? `poslednja donacija ${formatDate(d.last_donation_date)}` : '';
@@ -119,7 +119,7 @@ export class AccountComponent implements OnInit {
    * would take an adoption listing for the same pet with it (the API cascades), so the pet is
    * only deleted when we know no listing uses it.
    */
-  private adoptionsLoaded = false;
+  #adoptionsLoaded = false;
 
   // ---- Email verification ----
   protected readonly resending = signal(false);
@@ -149,9 +149,9 @@ export class AccountComponent implements OnInit {
   protected readonly editing = signal(false);
   protected readonly profileError = signal('');
   protected readonly profileSaved = signal(false);
-  private readonly profileModel = signal<ProfileModel>({ full_name: '', phone: '', city: '' });
+  readonly #profileModel = signal<ProfileModel>({ full_name: '', phone: '', city: '' });
   protected readonly profile = form(
-    this.profileModel,
+    this.#profileModel,
     (p) => {
       maxLength(p.full_name, 100, { message: 'Najviše 100 znakova.' });
       maxLength(p.city, 100, { message: 'Najviše 100 znakova.' });
@@ -159,7 +159,7 @@ export class AccountComponent implements OnInit {
         !value() || PHONE.test(value().trim()) ? undefined : { kind: 'phone', message: 'Unesite broj telefona, npr. 064 123 4567.' },
       );
     },
-    { submission: { action: async () => this.saveProfile() } },
+    { submission: { action: async () => this.#saveProfile() } },
   );
 
   ngOnInit(): void {
@@ -172,14 +172,14 @@ export class AccountComponent implements OnInit {
     this.donorsFailed.set(false);
     // A failed list comes through as null, so each section can say what it couldn't load.
     forkJoin([
-      this.adoption.mine().pipe(catchError(() => of(null))),
-      this.urgent.mine().pipe(catchError(() => of(null))),
-      this.donorService.mine().pipe(catchError(() => of(null))),
+      this.#adoption.mine().pipe(catchError(() => of(null))),
+      this.#urgent.mine().pipe(catchError(() => of(null))),
+      this.#donorService.mine().pipe(catchError(() => of(null))),
     ]).subscribe(([adoptions, requests, donors]) => {
-      this.adoptions.set(adoptions ?? []);
-      this.adoptionsLoaded = adoptions !== null;
-      this.requests.set(requests ?? []);
-      this.donorRegs.set(donors ?? []);
+      this.#adoptions.set(adoptions ?? []);
+      this.#adoptionsLoaded = adoptions !== null;
+      this.#requests.set(requests ?? []);
+      this.#donorRegs.set(donors ?? []);
       this.failed.set(adoptions === null || requests === null);
       this.donorsFailed.set(donors === null);
       this.loading.set(false);
@@ -188,14 +188,14 @@ export class AccountComponent implements OnInit {
 
   protected startEdit(): void {
     const u = this.auth.user();
-    this.profileModel.set({ full_name: u?.full_name ?? '', phone: u?.phone ?? '', city: u?.city ?? '' });
+    this.#profileModel.set({ full_name: u?.full_name ?? '', phone: u?.phone ?? '', city: u?.city ?? '' });
     this.profileError.set('');
     this.profileSaved.set(false);
     this.editing.set(true);
   }
 
-  private async saveProfile(): Promise<undefined> {
-    const m = this.profileModel();
+  async #saveProfile(): Promise<undefined> {
+    const m = this.#profileModel();
     try {
       await firstValueFrom(
         this.auth.updateProfile({ full_name: m.full_name.trim(), phone: m.phone.trim(), city: m.city.trim() }),
@@ -217,12 +217,12 @@ export class AccountComponent implements OnInit {
     try {
       if (post.source === 'adoption') {
         const status: AdoptionStatus = post.open ? 'adopted' : 'open';
-        const updated = await firstValueFrom(this.adoption.update(post.id, { status }));
-        this.adoptions.update((list) => list.map((l) => (l.id === post.id ? { ...l, status: updated.status } : l)));
+        const updated = await firstValueFrom(this.#adoption.update(post.id, { status }));
+        this.#adoptions.update((list) => list.map((l) => (l.id === post.id ? { ...l, status: updated.status } : l)));
       } else {
         const status: UrgentStatus = post.open ? 'resolved' : 'open';
-        const updated = await firstValueFrom(this.urgent.update(post.id, { status }));
-        this.requests.update((list) => list.map((r) => (r.id === post.id ? { ...r, status: updated.status } : r)));
+        const updated = await firstValueFrom(this.#urgent.update(post.id, { status }));
+        this.#requests.update((list) => list.map((r) => (r.id === post.id ? { ...r, status: updated.status } : r)));
       }
     } catch (e) {
       this.postError.set(apiMessage(e) ?? 'Promena nije uspela. Pokušajte ponovo.');
@@ -237,26 +237,26 @@ export class AccountComponent implements OnInit {
 
   /** Pause a registration (no more emails) or make it active again. */
   protected async toggleDonor(donor: MyDonor): Promise<void> {
-    await this.withDonorBusy(donor.id, async () => {
-      const updated = await firstValueFrom(this.donorService.update(donor.id, { active: !donor.active }));
-      this.donorRegs.update((list) => list.map((d) => (d.id === donor.id ? { ...d, active: updated.active } : d)));
+    await this.#withDonorBusy(donor.id, async () => {
+      const updated = await firstValueFrom(this.#donorService.update(donor.id, { active: !donor.active }));
+      this.#donorRegs.update((list) => list.map((d) => (d.id === donor.id ? { ...d, active: updated.active } : d)));
     });
   }
 
   /** Remove the registration, and the pet profile made for it unless an adoption listing uses it. */
   protected async deleteDonor(donor: MyDonor): Promise<void> {
     this.confirmingDelete.set(null);
-    await this.withDonorBusy(donor.id, async () => {
-      await firstValueFrom(this.donorService.delete(donor.id));
-      this.donorRegs.update((list) => list.filter((d) => d.id !== donor.id));
-      if (this.adoptionsLoaded && !this.adoptions().some((l) => l.pet_id === donor.petId)) {
+    await this.#withDonorBusy(donor.id, async () => {
+      await firstValueFrom(this.#donorService.delete(donor.id));
+      this.#donorRegs.update((list) => list.filter((d) => d.id !== donor.id));
+      if (this.#adoptionsLoaded && !this.#adoptions().some((l) => l.pet_id === donor.petId)) {
         // The registration is gone either way; a leftover pet profile is harmless and invisible.
-        this.pets.delete(donor.petId).subscribe({ error: () => undefined });
+        this.#pets.delete(donor.petId).subscribe({ error: () => undefined });
       }
     });
   }
 
-  private async withDonorBusy(id: string, work: () => Promise<void>): Promise<void> {
+  async #withDonorBusy(id: string, work: () => Promise<void>): Promise<void> {
     if (this.busyDonors().has(id)) return;
     this.busyDonors.update((ids) => new Set(ids).add(id));
     this.donorError.set('');
@@ -281,12 +281,12 @@ export class AccountComponent implements OnInit {
 
   protected logout(): void {
     this.auth.logout();
-    void this.router.navigateByUrl('/');
+    void this.#router.navigateByUrl('/');
   }
 }
 
 /** `2026-11-03` → `3.11.2026.` */
-function formatDate(iso: string): string {
+const formatDate = (iso: string): string => {
   const [y, m, d] = iso.split('-').map(Number);
   return y && m && d ? `${d}.${m}.${y}.` : iso;
-}
+};

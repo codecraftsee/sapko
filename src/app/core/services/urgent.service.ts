@@ -23,8 +23,8 @@ export interface UrgentPayload {
 
 @Service()
 export class UrgentService {
-  private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/api/urgent`;
+  readonly #http = inject(HttpClient);
+  readonly #base = `${environment.apiUrl}/api/urgent`;
 
   list(filters: {
     type?: UrgentType;
@@ -47,57 +47,57 @@ export class UrgentService {
     if (filters.radius_m != null) params = params.set('radius_m', String(filters.radius_m));
     if (filters.since_days != null) params = params.set('since_days', String(filters.since_days));
     if (filters.limit != null) params = params.set('limit', String(filters.limit));
-    return this.http.get<UrgentRequest[]>(this.base, { params });
+    return this.#http.get<UrgentRequest[]>(this.#base, { params });
   }
 
   /** The logged-in user's requests in any status. */
   mine(): Observable<UrgentRequest[]> {
-    return this.http.get<UrgentRequest[]>(`${this.base}/mine`);
+    return this.#http.get<UrgentRequest[]>(`${this.#base}/mine`);
   }
 
   get(id: string): Observable<UrgentRequest> {
-    return this.http.get<UrgentRequest>(`${this.base}/${id}`);
+    return this.#http.get<UrgentRequest>(`${this.#base}/${id}`);
   }
 
   create(payload: UrgentPayload): Observable<UrgentRequest> {
-    return this.http.post<UrgentRequest>(this.base, payload);
+    return this.#http.post<UrgentRequest>(this.#base, payload);
   }
 
   update(
     id: string,
     payload: Partial<Pick<UrgentRequest, 'title' | 'description' | 'city' | 'status' | 'contact_phone' | 'lat' | 'lng' | 'deadline'>>,
   ): Observable<UrgentRequest> {
-    return this.http.put<UrgentRequest>(`${this.base}/${id}`, payload);
+    return this.#http.put<UrgentRequest>(`${this.#base}/${id}`, payload);
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+    return this.#http.delete<void>(`${this.#base}/${id}`);
   }
 
   /** Upload one photo; emits HTTP events so callers can show progress. */
   uploadPhoto(requestId: string, file: File): Observable<HttpEvent<UrgentPhoto>> {
     const body = new FormData();
     body.append('file', file);
-    return this.http.post<UrgentPhoto>(`${this.base}/${requestId}/photos`, body, { reportProgress: true, observe: 'events' });
+    return this.#http.post<UrgentPhoto>(`${this.#base}/${requestId}/photos`, body, { reportProgress: true, observe: 'events' });
   }
 
   deletePhoto(requestId: string, photoId: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${requestId}/photos/${photoId}`);
+    return this.#http.delete<void>(`${this.#base}/${requestId}/photos/${photoId}`);
   }
 
   setCover(requestId: string, photoId: string): Observable<UrgentPhoto[]> {
-    return this.http.post<UrgentPhoto[]>(`${this.base}/${requestId}/photos/${photoId}/cover`, {});
+    return this.#http.post<UrgentPhoto[]>(`${this.#base}/${requestId}/photos/${photoId}/cover`, {});
   }
 
   potentialMatches(id: string) {
-    return this.http.get<MatchSuggestion[]>(`${this.base}/${id}/potential-matches`);
+    return this.#http.get<MatchSuggestion[]>(`${this.#base}/${id}/potential-matches`);
   }
 
   confirmMatch(suggestionId: string) {
-    return this.http.post<MatchSuggestion>(`${this.base}/matches/${suggestionId}/confirm`, {});
+    return this.#http.post<MatchSuggestion>(`${this.#base}/matches/${suggestionId}/confirm`, {});
   }
 
   rejectMatch(suggestionId: string) {
-    return this.http.post<MatchSuggestion>(`${this.base}/matches/${suggestionId}/reject`, {});
+    return this.#http.post<MatchSuggestion>(`${this.#base}/matches/${suggestionId}/reject`, {});
   }
 }

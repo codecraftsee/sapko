@@ -54,21 +54,21 @@ describe('DonorFormComponent', () => {
 
   afterEach(() => http.verify());
 
-  async function settle(): Promise<void> {
+  const settle = async (): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
-  }
+  };
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const page = (): string => (el().textContent ?? '').replace(/\s+/g, ' ');
 
-  function type(selector: string, value: string): void {
+  const type = (selector: string, value: string): void => {
     const input = el().querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
     input.value = value;
     input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? 'change' : 'input'));
-  }
+  };
 
-  async function fillAndSubmit(): Promise<void> {
+  const fillAndSubmit = async (): Promise<void> => {
     type('input[placeholder="npr. 28"]', '30,5');
     const inputs = el().querySelectorAll<HTMLInputElement>('input.ui-input[type="text"]');
     inputs[0].value = 'Mrki';
@@ -82,7 +82,7 @@ describe('DonorFormComponent', () => {
     await settle();
     el().querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await settle();
-  }
+  };
 
   it('prefills city and phone from the account', () => {
     expect(el().querySelector<HTMLInputElement>('input[autocomplete="address-level2"]')!.value).toBe('Novi Sad');

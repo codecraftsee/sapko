@@ -255,14 +255,14 @@ const PAGE_SIZE = 12;
   `],
 })
 export class AdoptionListComponent {
-  private svc = inject(AdoptionService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
+  #svc = inject(AdoptionService);
+  #route = inject(ActivatedRoute);
+  #router = inject(Router);
 
   /** City from `?grad=` (set by the home page search); stays in sync with the URL. */
   readonly city = toSignal(
-    this.route.queryParamMap.pipe(map((p) => p.get('grad')?.trim() || undefined)),
-    { initialValue: this.route.snapshot.queryParamMap.get('grad')?.trim() || undefined },
+    this.#route.queryParamMap.pipe(map((p) => p.get('grad')?.trim() || undefined)),
+    { initialValue: this.#route.snapshot.queryParamMap.get('grad')?.trim() || undefined },
   );
 
   readonly speciesOptions: { label: string; value: Species | undefined }[] = [
@@ -276,10 +276,10 @@ export class AdoptionListComponent {
   listings = signal<ListingCardData[]>([]);
   speciesFilter = signal<Species | undefined>(undefined);
   page = signal(1);
-  private loadSub?: Subscription;
+  #loadSub?: Subscription;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.loadSub?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => this.#loadSub?.unsubscribe());
     // Refetch whenever the species or city filter changes (the API filters by both).
     effect(() => {
       this.speciesFilter();
@@ -332,7 +332,7 @@ export class AdoptionListComponent {
   }
 
   clearCity(): void {
-    this.router.navigate([], { relativeTo: this.route, queryParams: { grad: null }, queryParamsHandling: 'merge' });
+    this.#router.navigate([], { relativeTo: this.#route, queryParams: { grad: null }, queryParamsHandling: 'merge' });
   }
 
   showAll(): void {
@@ -357,8 +357,8 @@ export class AdoptionListComponent {
     this.loading.set(true);
     this.error.set(false);
     // Drop any slower earlier request so it can't overwrite the newer filter's results.
-    this.loadSub?.unsubscribe();
-    this.loadSub = this.svc.list({ species: this.speciesFilter(), city: this.city() }).subscribe({
+    this.#loadSub?.unsubscribe();
+    this.#loadSub = this.#svc.list({ species: this.speciesFilter(), city: this.city() }).subscribe({
       next: (rows) => {
         this.listings.set(rows.map(fromAdoption));
         this.loading.set(false);

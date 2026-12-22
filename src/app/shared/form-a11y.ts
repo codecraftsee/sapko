@@ -13,9 +13,9 @@ import { FormField, FormRoot } from '@angular/forms/signals';
   },
 })
 export class InvalidFieldDirective {
-  private readonly formField = inject(FormField);
+  readonly #formField = inject(FormField);
   protected readonly showError = computed(() => {
-    const state = this.formField.state();
+    const state = this.#formField.state();
     return state.touched() && state.invalid();
   });
 }
@@ -26,10 +26,10 @@ export class InvalidFieldDirective {
   host: { '(submit)': 'focusFirstInvalid()' },
 })
 export class FocusFirstInvalidDirective {
-  private readonly formRoot = inject(FormRoot);
+  readonly #formRoot = inject(FormRoot);
 
   protected focusFirstInvalid(): void {
-    const tree = this.formRoot.fieldTree();
+    const tree = this.#formRoot.fieldTree();
     if (tree().invalid()) tree().errorSummary()[0]?.fieldTree().focusBoundControl();
   }
 }

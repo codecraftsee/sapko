@@ -65,7 +65,7 @@ import { IconComponent } from './icon.component';
 })
 export class ContactCardComponent {
   protected readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  readonly #router = inject(Router);
 
   readonly poster = input<Poster | null | undefined>(null);
   /** A phone given on the post itself (urgent requests), preferred over the profile phone. */
@@ -78,7 +78,7 @@ export class ContactCardComponent {
   protected readonly email = computed(() => this.poster()?.email || null);
   protected readonly subject = computed(() => encodeURIComponent(this.subjectText()));
   protected readonly isOwn = computed(() => !!this.poster() && this.poster()?.id === this.auth.user()?.id);
-  protected readonly returnUrl = computed(() => this.router.url);
+  protected readonly returnUrl = computed(() => this.#router.url);
   protected readonly initials = computed(() => {
     const name = this.poster()?.full_name?.trim() || 'Š';
     const parts = name.split(/\s+/);

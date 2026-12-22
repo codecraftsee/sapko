@@ -27,10 +27,10 @@ interface Fact {
   styleUrls: ['../../shared/post-detail.scss', './urgent-detail.component.scss'],
 })
 export class UrgentDetailComponent {
-  private readonly urgent = inject(UrgentService);
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly title = inject(Title);
+  readonly #urgent = inject(UrgentService);
+  readonly #auth = inject(AuthService);
+  readonly #router = inject(Router);
+  readonly #title = inject(Title);
 
   /** Route param `:id` (withComponentInputBinding). */
   readonly id = input.required<string>();
@@ -59,7 +59,7 @@ export class UrgentDetailComponent {
   });
   protected readonly isOwner = computed(() => {
     const r = this.request();
-    const me = this.auth.user();
+    const me = this.#auth.user();
     return !!r && !!me && r.author_id === me.id;
   });
   protected readonly facts = computed<Fact[]>(() => {
@@ -87,15 +87,15 @@ export class UrgentDetailComponent {
     this.failed.set(false);
     this.notFound.set(false);
     try {
-      const request = await firstValueFrom(this.urgent.get(id));
+      const request = await firstValueFrom(this.#urgent.get(id));
       // Lost and found reports have their own page, with possible matches.
       if (!isHelpType(request.type)) {
-        await this.router.navigate(['/izgubljeno-nadjeno', id], { replaceUrl: true });
+        await this.#router.navigate(['/izgubljeno-nadjeno', id], { replaceUrl: true });
         return;
       }
       this.request.set(request);
       // SapkoTitleStrategy resets this title when the user navigates away.
-      this.title.setTitle(`${request.title} — Šapko`);
+      this.#title.setTitle(`${request.title} — Šapko`);
     } catch (e) {
       if (apiStatus(e) === 404) this.notFound.set(true);
       else this.failed.set(true);
@@ -110,7 +110,7 @@ export class UrgentDetailComponent {
     this.acting.set(true);
     this.actionError.set('');
     try {
-      const updated = await firstValueFrom(this.urgent.update(r.id, { status }));
+      const updated = await firstValueFrom(this.#urgent.update(r.id, { status }));
       this.request.set({ ...r, status: updated.status });
     } catch (e) {
       this.actionError.set(apiMessage(e) ?? 'Promena nije uspela. Pokušajte ponovo.');

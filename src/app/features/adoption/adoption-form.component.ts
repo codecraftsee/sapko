@@ -40,12 +40,12 @@ const PHONE = /^\+?[\d\s/-]{6,20}$/;
   styleUrl: '../../shared/post-form.scss',
 })
 export class AdoptionFormComponent {
-  private readonly pets = inject(PetService);
-  private readonly adoption = inject(AdoptionService);
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  readonly #pets = inject(PetService);
+  readonly #adoption = inject(AdoptionService);
+  readonly #auth = inject(AuthService);
+  readonly #router = inject(Router);
 
-  private readonly model = signal<AdoptionModel>({
+  readonly #model = signal<AdoptionModel>({
     species: 'dog',
     name: '',
     age: '',
@@ -60,10 +60,10 @@ export class AdoptionFormComponent {
     confirmed: false,
   });
   /** The profile may still be loading when the form opens; fill city and phone once it arrives. */
-  private prefilled = false;
+  #prefilled = false;
 
   protected readonly f = form(
-    this.model,
+    this.#model,
     (p) => {
       requiredText(p.name, 'Unesite ime ljubimca.');
       maxLength(p.name, 60, { message: 'Ime može imati najviše 60 znakova.' });
@@ -81,7 +81,7 @@ export class AdoptionFormComponent {
         value() ? undefined : { kind: 'confirm', message: 'Potvrdite da su podaci tačni.' },
       );
     },
-    { submission: { action: async () => this.publish() } },
+    { submission: { action: async () => this.#publish() } },
   );
 
   protected readonly photos = signal<PickedPhoto[]>([]);
@@ -94,7 +94,7 @@ export class AdoptionFormComponent {
   /** All photos went up but the cover couldn't be moved to the front. */
   protected readonly coverMisplaced = signal(false);
   /** Set once the pet exists, so a retry after a failed listing doesn't create a second pet. */
-  private createdPetId: string | null = null;
+  #createdPetId: string | null = null;
 
   protected readonly speciesOptions: { value: Species; label: string }[] = [
     { value: 'dog', label: 'Pas' },
@@ -102,7 +102,7 @@ export class AdoptionFormComponent {
   ];
 
   protected readonly preview = computed<ListingCardData>(() => {
-    const m = this.model();
+    const m = this.#model();
     const meta = [
       m.species === 'cat' ? 'Mačka' : 'Pas',
       m.sex ? SEX_LABEL[m.sex] : '',
@@ -120,15 +120,15 @@ export class AdoptionFormComponent {
     };
   });
 
-  protected readonly descriptionLength = computed(() => this.model().description.length);
+  protected readonly descriptionLength = computed(() => this.#model().description.length);
 
   constructor() {
     effect(() => {
-      const user = this.auth.user();
-      if (!user || this.prefilled) return;
-      this.prefilled = true;
+      const user = this.#auth.user();
+      if (!user || this.#prefilled) return;
+      this.#prefilled = true;
       untracked(() =>
-        this.model.update((m) => ({
+        this.#model.update((m) => ({
           ...m,
           city: m.city || (user.city ?? ''),
           phone: m.phone || (user.phone ?? ''),
@@ -143,26 +143,26 @@ export class AdoptionFormComponent {
 
   protected openListing(): void {
     const done = this.published();
-    if (done) void this.router.navigate(['/udomi', done.listingId]);
+    if (done) void this.#router.navigate(['/udomi', done.listingId]);
   }
 
   protected async retryPhotos(): Promise<void> {
     const done = this.published();
     if (!done) return;
-    if (await this.sendPhotos(done.petId)) this.openListing();
+    if (await this.#sendPhotos(done.petId)) this.openListing();
   }
 
-  private async publish(): Promise<undefined> {
+  async #publish(): Promise<undefined> {
     if (this.busy()) return undefined;
     this.busy.set(true);
     this.error.set('');
-    const m = this.model();
+    const m = this.#model();
     try {
       // The phone lives on the account, so an emptied field removes the saved number too.
       const phone = m.phone.trim();
-      if (phone !== (this.auth.user()?.phone ?? '')) {
+      if (phone !== (this.#auth.user()?.phone ?? '')) {
         this.status.set('Čuvam broj telefona…');
-        await firstValueFrom(this.auth.updateProfile({ phone }));
+        await firstValueFrom(this.#auth.updateProfile({ phone }));
       }
       this.status.set('Objavljujem oglas…');
       const payload: PetPayload = {
@@ -177,15 +177,15 @@ export class AdoptionFormComponent {
         neutered: m.neutered,
       };
       // On a retry the pet already exists: update it with any edits instead of creating another.
-      if (this.createdPetId) {
-        await firstValueFrom(this.pets.update(this.createdPetId, payload));
+      if (this.#createdPetId) {
+        await firstValueFrom(this.#pets.update(this.#createdPetId, payload));
       } else {
-        this.createdPetId = (await firstValueFrom(this.pets.create(payload))).id;
+        this.#createdPetId = (await firstValueFrom(this.#pets.create(payload))).id;
       }
-      const petId = this.createdPetId;
-      const listing = await firstValueFrom(this.adoption.create({ pet_id: petId, city: m.city.trim() }));
+      const petId = this.#createdPetId;
+      const listing = await firstValueFrom(this.#adoption.create({ pet_id: petId, city: m.city.trim() }));
       this.published.set({ listingId: listing.id, petId });
-      if (await this.sendPhotos(petId)) this.openListing();
+      if (await this.#sendPhotos(petId)) this.openListing();
     } catch (e: unknown) {
       this.error.set(apiMessage(e) ?? 'Objava nije uspela. Proverite internet vezu i pokušajte ponovo.');
     } finally {
@@ -196,12 +196,12 @@ export class AdoptionFormComponent {
   }
 
   /** Resolves true when everything went up cleanly; otherwise the form stays to show what happened. */
-  private async sendPhotos(petId: string): Promise<boolean> {
+  async #sendPhotos(petId: string): Promise<boolean> {
     this.busy.set(true);
     this.status.set('Šaljem fotografije…');
     const { failed, coverMisplaced } = await sendPostPhotos(this.photos, {
-      upload: (file) => this.pets.uploadPhoto(petId, file),
-      setCover: (photoId) => this.pets.setCover(petId, photoId),
+      upload: (file) => this.#pets.uploadPhoto(petId, file),
+      setCover: (photoId) => this.#pets.setCover(petId, photoId),
     });
     this.failedPhotos.set(failed);
     this.coverMisplaced.set(coverMisplaced);

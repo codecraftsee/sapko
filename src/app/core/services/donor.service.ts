@@ -15,25 +15,25 @@ export interface DonorPayload {
 /** The blood donor registry: the logged-in user's own registrations (vets see the rest). */
 @Service()
 export class DonorService {
-  private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/api/donors`;
+  readonly #http = inject(HttpClient);
+  readonly #base = `${environment.apiUrl}/api/donors`;
 
   mine(): Observable<DonorRegistration[]> {
-    return this.http.get<DonorRegistration[]>(`${this.base}/mine`);
+    return this.#http.get<DonorRegistration[]>(`${this.#base}/mine`);
   }
 
   create(payload: DonorPayload): Observable<DonorRegistration> {
-    return this.http.post<DonorRegistration>(this.base, payload);
+    return this.#http.post<DonorRegistration>(this.#base, payload);
   }
 
   update(
     id: string,
     payload: Partial<Pick<DonorRegistration, 'blood_group' | 'last_donation_date' | 'active'>>,
   ): Observable<DonorRegistration> {
-    return this.http.put<DonorRegistration>(`${this.base}/${id}`, payload);
+    return this.#http.put<DonorRegistration>(`${this.#base}/${id}`, payload);
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+    return this.#http.delete<void>(`${this.#base}/${id}`);
   }
 }

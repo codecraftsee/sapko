@@ -291,10 +291,10 @@ import { isHelpType } from '../urgent/help-types';
   `],
 })
 export class ReportDetailComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private svc = inject(UrgentService);
-  private auth = inject(AuthService);
+  #route = inject(ActivatedRoute);
+  #router = inject(Router);
+  #svc = inject(UrgentService);
+  #auth = inject(AuthService);
 
   reportId = signal<string>('');
   report = signal<UrgentRequest | null>(null);
@@ -308,9 +308,9 @@ export class ReportDetailComponent implements OnInit {
   /** A call for help opened here whose own page couldn't be opened; the template links to it. */
   helpRequestId = signal<string | null>(null);
   /** Counts loads, so a reply for a report the user has already left is ignored. Never rendered. */
-  private load = 0;
+  #load = 0;
 
-  isLoggedIn = computed(() => this.auth.isLoggedIn());
+  isLoggedIn = computed(() => this.#auth.isLoggedIn());
 
   statusLabel = computed(() => {
     const s = this.report()?.status;
@@ -321,22 +321,22 @@ export class ReportDetailComponent implements OnInit {
 
   /** Only the authors of the two reports (or an admin) may confirm or reject a match. */
   canAct(m: MatchSuggestion): boolean {
-    const user = this.auth.user();
+    const user = this.#auth.user();
     if (!user) return false;
     if (user.role === 'admin') return true;
     return user.id === this.report()?.author_id || user.id === m.other?.author_id;
   }
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(pm => {
+    this.#route.paramMap.subscribe(pm => {
       const id = pm.get('id') ?? '';
       this.reportId.set(id);
-      this.loadAll(id);
+      this.#loadAll(id);
     });
   }
 
-  private loadAll(id: string): void {
-    const load = ++this.load;
+  #loadAll(id: string): void {
+    const load = ++this.#load;
     this.loading.set(true);
     this.helpRequestId.set(null);
     if (this.report()?.id !== id) {
@@ -345,12 +345,12 @@ export class ReportDetailComponent implements OnInit {
       this.matches.set([]);
       this.errorMsg.set('');
     }
-    this.svc.get(id).subscribe({
+    this.#svc.get(id).subscribe({
       next: (r) => {
-        if (load !== this.load) return;
+        if (load !== this.#load) return;
         // Calls for help (blood, treatment, food, other) have their own page.
         if (isHelpType(r.type)) {
-          void this.openHelpRequest(id, load);
+          void this.#openHelpRequest(id, load);
           return;
         }
         if (r.type !== 'lost_pet' && r.type !== 'injured_stray') {
@@ -360,34 +360,34 @@ export class ReportDetailComponent implements OnInit {
         }
         this.report.set(r);
         this.loading.set(false);
-        if (r.status !== 'resolved') this.loadMatches(id, load);
+        if (r.status !== 'resolved') this.#loadMatches(id, load);
       },
       error: () => {
-        if (load !== this.load) return;
+        if (load !== this.#load) return;
         this.report.set(null);
         this.loading.set(false);
       },
     });
   }
 
-  private async openHelpRequest(id: string, load: number): Promise<void> {
-    const opened = await this.router.navigate(['/urgentno', id], { replaceUrl: true }).catch(() => false);
-    if (opened || load !== this.load) return;
+  async #openHelpRequest(id: string, load: number): Promise<void> {
+    const opened = await this.#router.navigate(['/urgentno', id], { replaceUrl: true }).catch(() => false);
+    if (opened || load !== this.#load) return;
     // The urgent page couldn't open (e.g. its code failed to load): offer a plain link.
     this.helpRequestId.set(id);
     this.loading.set(false);
   }
 
-  private loadMatches(id: string, load: number): void {
+  #loadMatches(id: string, load: number): void {
     this.matchesLoading.set(true);
-    this.svc.potentialMatches(id).subscribe({
+    this.#svc.potentialMatches(id).subscribe({
       next: (rows) => {
-        if (load !== this.load) return;
+        if (load !== this.#load) return;
         this.matches.set(rows);
         this.matchesLoading.set(false);
       },
       error: () => {
-        if (load !== this.load) return;
+        if (load !== this.#load) return;
         this.matches.set([]);
         this.matchesLoading.set(false);
       },
@@ -397,10 +397,10 @@ export class ReportDetailComponent implements OnInit {
   confirm(m: MatchSuggestion): void {
     this.errorMsg.set('');
     this.acting.set(m.id);
-    this.svc.confirmMatch(m.id).subscribe({
+    this.#svc.confirmMatch(m.id).subscribe({
       next: () => {
         this.acting.set(null);
-        this.loadAll(this.reportId());
+        this.#loadAll(this.reportId());
       },
       error: (err) => {
         this.acting.set(null);
@@ -413,7 +413,7 @@ export class ReportDetailComponent implements OnInit {
   reject(m: MatchSuggestion): void {
     this.errorMsg.set('');
     this.acting.set(m.id);
-    this.svc.rejectMatch(m.id).subscribe({
+    this.#svc.rejectMatch(m.id).subscribe({
       next: () => {
         this.acting.set(null);
         this.matches.update(arr => arr.filter(x => x.id !== m.id));
