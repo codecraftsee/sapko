@@ -1,0 +1,173 @@
+<div class="ui-container page">
+  <header class="head">
+    <a routerLink="/donori" class="back">← Nazad</a>
+    <h1>Prijava donora krvi</h1>
+    <p class="lead">Traje dva minuta. Prijavu kasnije možete pauzirati ili obrisati iz svog naloga.</p>
+  </header>
+
+  @if (registered(); as name) {
+    <section class="ui-alert ui-alert--info done" role="status" aria-labelledby="done-title">
+      <h2 id="done-title" tabindex="-1" #doneTitle>{{ name }} je u registru donora. Hvala!</h2>
+      <p>
+        Kad neko objavi hitnu potrebu za krvlju koja odgovara, poslaćemo vam email. Poziv vas ni na šta ne obavezuje.
+      </p>
+      <div class="done-actions">
+        <a routerLink="/moj-nalog" class="ui-btn ui-btn--primary">Moj nalog</a>
+        <button type="button" class="ui-btn ui-btn--outline" (click)="registerAnother()">Prijavi još jednog ljubimca</button>
+      </div>
+    </section>
+  } @else {
+    <div class="layout">
+      <form class="form" [formRoot]="f">
+        <section class="ui-form-section">
+          <h2><span class="ui-step">1</span>O ljubimcu</h2>
+
+          <div class="ui-field">
+            <span class="ui-label" id="species-label">Vrsta</span>
+            <div class="ui-seg" role="group" aria-labelledby="species-label">
+              @for (o of speciesOptions; track o.value) {
+                <button type="button" [attr.aria-pressed]="f.species().value() === o.value" (click)="setSpecies(o.value)">
+                  {{ o.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="ui-grid-3">
+            <label class="ui-field">
+              <span class="ui-label">Ime</span>
+              <input class="ui-input" type="text" [formField]="f.name" />
+              @if (f.name().touched() && f.name().invalid()) {
+                <span class="ui-error">{{ f.name().errors()[0].message }}</span>
+              }
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Težina <small>(kg)</small></span>
+              <input class="ui-input" type="text" inputmode="decimal" placeholder="npr. 28" [formField]="f.weight" />
+              @if (f.weight().touched() && f.weight().invalid()) {
+                <span class="ui-error">{{ f.weight().errors()[0].message }}</span>
+              }
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Starost <small>(godine)</small></span>
+              <input class="ui-input" type="text" inputmode="numeric" placeholder="npr. 4" [formField]="f.age" />
+              @if (f.age().touched() && f.age().invalid()) {
+                <span class="ui-error">{{ f.age().errors()[0].message }}</span>
+              }
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Pol <small>(nije obavezno)</small></span>
+              <select class="ui-input" [formField]="f.sex">
+                <option value="">—</option>
+                <option value="male">Mužjak</option>
+                <option value="female">Ženka</option>
+              </select>
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Rasa <small>(nije obavezno)</small></span>
+              <input class="ui-input" type="text" placeholder="npr. mešanac" [formField]="f.breed" />
+              @if (f.breed().touched() && f.breed().invalid()) {
+                <span class="ui-error">{{ f.breed().errors()[0].message }}</span>
+              }
+            </label>
+          </div>
+
+          @if (notes().length) {
+            <div class="ui-alert ui-alert--info notes" role="status">
+              @for (note of notes(); track note) {
+                <p>{{ note }}</p>
+              }
+              <p>Ljubimca svejedno možete prijaviti: konačnu procenu uvek daje veterinar.</p>
+            </div>
+          }
+        </section>
+
+        <section class="ui-form-section">
+          <h2><span class="ui-step">2</span>Krv</h2>
+          <div class="ui-grid-3">
+            <label class="ui-field">
+              <span class="ui-label">Krvna grupa</span>
+              <select class="ui-input" [formField]="f.bloodGroup">
+                @for (g of bloodGroups(); track g.value) {
+                  <option [value]="g.value">{{ g.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Poslednja donacija <small>(ako je bilo)</small></span>
+              <input class="ui-input" type="date" [attr.max]="today()" [formField]="f.lastDonation" />
+              @if (f.lastDonation().touched() && f.lastDonation().invalid()) {
+                <span class="ui-error">{{ f.lastDonation().errors()[0].message }}</span>
+              }
+            </label>
+          </div>
+          <p class="ui-hint">Ako ne znate krvnu grupu, izaberite „Ne znam“. Veterinar je određuje pre donacije.</p>
+        </section>
+
+        <section class="ui-form-section">
+          <h2><span class="ui-step">3</span>Kontakt</h2>
+          <div class="ui-grid-3">
+            <label class="ui-field">
+              <span class="ui-label">Grad</span>
+              <input class="ui-input" type="text" autocomplete="address-level2" [formField]="f.city" />
+              @if (f.city().touched() && f.city().invalid()) {
+                <span class="ui-error">{{ f.city().errors()[0].message }}</span>
+              }
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Telefon <small>(nije obavezno)</small></span>
+              <input class="ui-input" type="tel" autocomplete="tel" placeholder="064 123 4567" [formField]="f.phone" />
+              @if (f.phone().touched() && f.phone().invalid()) {
+                <span class="ui-error">{{ f.phone().errors()[0].message }}</span>
+              }
+            </label>
+          </div>
+          <p class="ui-hint">
+            Registar donora nije javan. Vaše ime, grad, telefon i email vide samo verifikovani veterinari. Grad i
+            telefon se čuvaju na vašem nalogu.
+          </p>
+        </section>
+
+        <div class="submit">
+          <label class="ui-check">
+            <input type="checkbox" [formField]="f.consent" />
+            Saglasan/na sam da verifikovani veterinari vide moje kontakt podatke i da mi Šapko šalje email kad je
+            potrebna krv koja odgovara mom ljubimcu.
+          </label>
+          @if (f.consent().touched() && f.consent().invalid()) {
+            <span class="ui-error">{{ f.consent().errors()[0].message }}</span>
+          }
+          @if (error()) {
+            <p class="ui-alert ui-alert--error" role="alert">{{ error() }}</p>
+          }
+          <div class="actions">
+            <button type="submit" class="ui-btn ui-btn--primary ui-btn--lg" [disabled]="busy()">
+              {{ busy() ? 'Šaljem…' : 'Prijavi donora' }}
+            </button>
+            <a routerLink="/donori" class="ui-btn ui-btn--outline ui-btn--lg">Odustani</a>
+          </div>
+        </div>
+      </form>
+
+      <aside class="aside">
+        <div class="tips">
+          <strong>Ko može da bude donor?</strong>
+          <ul>
+            <li>Psi preko 25 kg, mačke preko 4 kg</li>
+            <li>Uzrast od 1 do 8 godina</li>
+            <li>Zdrav i redovno vakcinisan, mačke bez FeLV/FIV</li>
+            <li>Smiren, može mirno da leži dok traje donacija</li>
+          </ul>
+        </div>
+        <div class="tips">
+          <strong>Šta posle prijave?</strong>
+          <ul>
+            <li>Email stiže samo kad je potrebna krv za vašu vrstu ljubimca.</li>
+            <li>Ne morate da odgovorite. Poziv vas ni na šta ne obavezuje.</li>
+            <li>U „Moj nalog“ prijavu pauzirate ili brišete jednim klikom.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

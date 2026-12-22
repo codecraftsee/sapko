@@ -67,6 +67,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/donors/donors-info.component').then((m) => m.DonorsInfoComponent),
   },
   {
+    path: 'donori/prijava',
+    title: 'Prijava donora krvi — Šapko',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/donors/donor-form.component').then((m) => m.DonorFormComponent),
+  },
+  {
     path: 'kako-radi',
     loadComponent: () => import('./features/how-it-works/how-it-works.component').then((m) => m.HowItWorksComponent),
   },

@@ -22,11 +22,11 @@ import { RouterLink } from '@angular/router';
               veterinari mogu brzo da pronađu odgovarajućeg donora u vašem gradu.
             </p>
             <div class="donor-hero__actions">
-              <a href="#postani" class="btn btn--ondark btn--lg">
+              <a routerLink="/donori/prijava" class="btn btn--ondark btn--lg">
                 <i data-lucide="heart"></i>
-                Ko može da bude donor?
+                Prijavi donora
               </a>
-              <a routerLink="/urgentno" class="btn btn--outline-light btn--lg">Trenutni hitni pozivi</a>
+              <a href="#postani" class="btn btn--outline-light btn--lg">Ko može da bude donor?</a>
             </div>
           </div>
         </div>
@@ -117,13 +117,14 @@ import { RouterLink } from '@angular/router';
     <section class="block block--tight-top">
       <div class="container">
         <div class="join">
-          <h2>Prijava donora uskoro na Šapku.</h2>
-          <p>Profil donora će biti besplatan i moći ćete da ga obrišete kad god želite. Do tada, pratite hitne pozive za krv.</p>
+          <h2>Prijavite ljubimca kao donora.</h2>
+          <p>Prijava je besplatna i traje dva minuta. Možete je pauzirati ili obrisati kad god želite.</p>
           <div class="join-actions">
-            <a routerLink="/urgentno" class="btn btn--lg">
-              <i data-lucide="droplets"></i>
-              Trenutni hitni pozivi
+            <a routerLink="/donori/prijava" class="btn btn--lg">
+              <i data-lucide="heart"></i>
+              Prijavi donora
             </a>
+            <a routerLink="/urgentno" class="btn btn--ghost btn--lg">Trenutni hitni pozivi</a>
           </div>
         </div>
       </div>

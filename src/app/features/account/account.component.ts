@@ -3,15 +3,18 @@ import { NgOptimizedImage } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormField, FormRoot, form, maxLength, validate } from '@angular/forms/signals';
 import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
-import { AdoptionListing, AdoptionStatus, UrgentRequest, UrgentStatus } from '../../core/models/api.models';
+import { AdoptionListing, AdoptionStatus, DonorRegistration, UrgentRequest, UrgentStatus } from '../../core/models/api.models';
 import { AdoptionService } from '../../core/services/adoption.service';
 import { AuthService } from '../../core/services/auth.service';
+import { DonorService } from '../../core/services/donor.service';
+import { PetService } from '../../core/services/pet.service';
 import { UrgentService } from '../../core/services/urgent.service';
 import { apiMessage, apiStatus } from '../../shared/api-error';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { FORM_A11Y } from '../../shared/form-a11y';
 import { IconComponent } from '../../shared/icon.component';
 import { ListingKind, fromAdoption, fromUrgent, parseApiDate, relativeTime } from '../../shared/listing';
+import { bloodGroupLabel } from '../urgent/help-types';
 
 interface MyPost {
   id: string;
@@ -25,6 +28,14 @@ interface MyPost {
   open: boolean;
   statusLabel: string;
   createdAt: string;
+}
+
+interface MyDonor {
+  id: string;
+  petId: string;
+  name: string;
+  meta: string;
+  active: boolean;
 }
 
 interface ProfileModel {
@@ -48,12 +59,15 @@ export class AccountComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly adoption = inject(AdoptionService);
   private readonly urgent = inject(UrgentService);
+  private readonly donorService = inject(DonorService);
+  private readonly pets = inject(PetService);
   private readonly router = inject(Router);
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   private readonly adoptions = signal<AdoptionListing[]>([]);
   private readonly requests = signal<UrgentRequest[]>([]);
+  private readonly donorRegs = signal<DonorRegistration[]>([]);
   /** Posts with a status change in flight, keyed by source + id. */
   protected readonly busyIds = signal<ReadonlySet<string>>(new Set());
   protected readonly postError = signal('');
@@ -79,6 +93,33 @@ export class AccountComponent implements OnInit {
       (a, b) => parseApiDate(b.createdAt).getTime() - parseApiDate(a.createdAt).getTime(),
     );
   });
+
+  protected readonly donors = computed<MyDonor[]>(() =>
+    this.donorRegs().map((d) => {
+      const species = d.pet?.species === 'cat' ? 'Mačka' : 'Pas';
+      const group = bloodGroupLabel(d.blood_group);
+      const last = d.last_donation_date ? `poslednja donacija ${formatDate(d.last_donation_date)}` : '';
+      return {
+        id: d.id,
+        petId: d.pet_id,
+        name: d.pet?.name ?? 'Ljubimac',
+        meta: [species, group ? `krvna grupa ${group}` : 'krvna grupa nepoznata', last].filter(Boolean).join(' · '),
+        active: d.active,
+      };
+    }),
+  );
+  /** Donor registrations with a change in flight. */
+  protected readonly busyDonors = signal<ReadonlySet<string>>(new Set());
+  /** The registration whose delete button was pressed once and now asks to confirm. */
+  protected readonly confirmingDelete = signal<string | null>(null);
+  protected readonly donorError = signal('');
+  protected readonly donorsFailed = signal(false);
+  /**
+   * Whether the adoption listings really loaded. Deleting a donor also deletes its pet, which
+   * would take an adoption listing for the same pet with it (the API cascades), so the pet is
+   * only deleted when we know no listing uses it.
+   */
+  private adoptionsLoaded = false;
 
   // ---- Email verification ----
   protected readonly resending = signal(false);
@@ -128,14 +169,19 @@ export class AccountComponent implements OnInit {
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
-    let failures = 0;
+    this.donorsFailed.set(false);
+    // A failed list comes through as null, so each section can say what it couldn't load.
     forkJoin([
-      this.adoption.mine().pipe(catchError(() => (failures++, of<AdoptionListing[]>([])))),
-      this.urgent.mine().pipe(catchError(() => (failures++, of<UrgentRequest[]>([])))),
-    ]).subscribe(([adoptions, requests]) => {
-      this.adoptions.set(adoptions);
-      this.requests.set(requests);
-      this.failed.set(failures > 0);
+      this.adoption.mine().pipe(catchError(() => of(null))),
+      this.urgent.mine().pipe(catchError(() => of(null))),
+      this.donorService.mine().pipe(catchError(() => of(null))),
+    ]).subscribe(([adoptions, requests, donors]) => {
+      this.adoptions.set(adoptions ?? []);
+      this.adoptionsLoaded = adoptions !== null;
+      this.requests.set(requests ?? []);
+      this.donorRegs.set(donors ?? []);
+      this.failed.set(adoptions === null || requests === null);
+      this.donorsFailed.set(donors === null);
       this.loading.set(false);
     });
   }
@@ -189,6 +235,44 @@ export class AccountComponent implements OnInit {
     }
   }
 
+  /** Pause a registration (no more emails) or make it active again. */
+  protected async toggleDonor(donor: MyDonor): Promise<void> {
+    await this.withDonorBusy(donor.id, async () => {
+      const updated = await firstValueFrom(this.donorService.update(donor.id, { active: !donor.active }));
+      this.donorRegs.update((list) => list.map((d) => (d.id === donor.id ? { ...d, active: updated.active } : d)));
+    });
+  }
+
+  /** Remove the registration, and the pet profile made for it unless an adoption listing uses it. */
+  protected async deleteDonor(donor: MyDonor): Promise<void> {
+    this.confirmingDelete.set(null);
+    await this.withDonorBusy(donor.id, async () => {
+      await firstValueFrom(this.donorService.delete(donor.id));
+      this.donorRegs.update((list) => list.filter((d) => d.id !== donor.id));
+      if (this.adoptionsLoaded && !this.adoptions().some((l) => l.pet_id === donor.petId)) {
+        // The registration is gone either way; a leftover pet profile is harmless and invisible.
+        this.pets.delete(donor.petId).subscribe({ error: () => undefined });
+      }
+    });
+  }
+
+  private async withDonorBusy(id: string, work: () => Promise<void>): Promise<void> {
+    if (this.busyDonors().has(id)) return;
+    this.busyDonors.update((ids) => new Set(ids).add(id));
+    this.donorError.set('');
+    try {
+      await work();
+    } catch (e) {
+      this.donorError.set(apiMessage(e) ?? 'Promena nije uspela. Pokušajte ponovo.');
+    } finally {
+      this.busyDonors.update((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
+
   protected closeLabel(post: MyPost): string {
     if (!post.open) return 'Ponovo otvori';
     if (post.source === 'adoption') return 'Udomljen je';
@@ -199,4 +283,10 @@ export class AccountComponent implements OnInit {
     this.auth.logout();
     void this.router.navigateByUrl('/');
   }
+}
+
+/** `2026-11-03` → `3.11.2026.` */
+function formatDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return y && m && d ? `${d}.${m}.${y}.` : iso;
 }

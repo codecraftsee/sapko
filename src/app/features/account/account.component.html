@@ -82,6 +82,68 @@
     </section>
   }
 
+  <section class="posts donors" aria-labelledby="donors-title">
+    <div class="card-head">
+      <h2 id="donors-title">Donori krvi</h2>
+      @if (!loading() && donors().length) {
+        <a routerLink="/donori/prijava" class="link-btn">Prijavi još jednog</a>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="skeleton skeleton--short" role="status" aria-busy="true"><span class="ui-visually-hidden">Učitavanje donora…</span></div>
+    } @else {
+      @if (donorsFailed()) {
+        <p class="ui-alert ui-alert--error" role="alert">
+          Donori nisu učitani.
+          <button type="button" class="link-btn" (click)="load()">Pokušaj ponovo</button>
+        </p>
+      }
+      @if (donorError()) {
+        <p class="ui-alert ui-alert--error" role="alert">{{ donorError() }}</p>
+      }
+      @if (donors().length) {
+        <ul class="list">
+          @for (donor of donors(); track donor.id) {
+            <li class="post donor" [class.is-closed]="!donor.active">
+              <span class="thumb placeholder donor-icon"><app-icon name="drop" [size]="24" /></span>
+              <div class="post-text">
+                <span class="tags">
+                  <span class="ui-badge" [class.ui-badge--muted]="!donor.active" [class.ui-badge--found]="donor.active">
+                    {{ donor.active ? 'Aktivan' : 'Pauziran' }}
+                  </span>
+                </span>
+                <strong class="post-title">{{ donor.name }}</strong>
+                <span class="muted">{{ donor.meta }}</span>
+              </div>
+              <div class="donor-actions">
+                @if (confirmingDelete() === donor.id) {
+                  <span class="muted" [id]="'confirm-' + donor.id">Obrisati prijavu?</span>
+                  <button type="button" class="ui-btn ui-btn--outline danger" [attr.aria-describedby]="'confirm-' + donor.id"
+                          [disabled]="busyDonors().has(donor.id)" (click)="deleteDonor(donor)">Da, obriši</button>
+                  <button type="button" class="ui-btn ui-btn--outline" (click)="confirmingDelete.set(null)">Ne</button>
+                } @else {
+                  <button type="button" class="ui-btn ui-btn--outline" [disabled]="busyDonors().has(donor.id)" (click)="toggleDonor(donor)">
+                    {{ donor.active ? 'Pauziraj' : 'Aktiviraj' }}
+                  </button>
+                  <button type="button" class="link-btn" [disabled]="busyDonors().has(donor.id)" (click)="confirmingDelete.set(donor.id)">
+                    Obriši<span class="ui-visually-hidden"> prijavu za {{ donor.name }}</span>
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+        <p class="ui-hint">Pauziran donor ne dobija pozive dok ga ponovo ne aktivirate.</p>
+      } @else if (!donorsFailed()) {
+        <div class="donor-cta">
+          <p>Vaš pas ili mačka može da spasi život. Prijavite ljubimca u registar donora krvi.</p>
+          <a routerLink="/donori/prijava" class="ui-btn ui-btn--outline">Prijavi donora</a>
+        </div>
+      }
+    }
+  </section>
+
   <section class="posts" aria-labelledby="posts-title">
     <h2 id="posts-title">Moji oglasi</h2>
 

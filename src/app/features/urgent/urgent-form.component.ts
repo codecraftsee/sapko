@@ -131,6 +131,7 @@ export class UrgentFormComponent {
   }
 
   protected setSpecies(species: Species): void {
+    if (species === this.f.species().value()) return;
     this.f.species().value.set(species);
     // Blood groups differ between dogs and cats.
     this.f.bloodGroup().value.set('unknown');

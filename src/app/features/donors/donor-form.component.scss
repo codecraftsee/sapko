@@ -1,0 +1,11 @@
+.done { scroll-margin-top: 96px; }
+.done h2 { margin: 0; font-size: 20px; color: inherit; scroll-margin-top: 120px; }
+.done h2:focus { outline: none; }
+.done p { margin: 0; }
+.notes { display: flex; flex-direction: column; gap: 4px; }
+.notes p { margin: 0; }
+
+// The shared layout hides the aside on phones; here it holds the criteria, so keep it, below the form.
+@media (max-width: 900px) {
+  .aside { display: flex; order: 1; }
+}

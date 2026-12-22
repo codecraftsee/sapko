@@ -29,6 +29,7 @@ Backend expected at `http://localhost:8001` (see `src/environments/environment.t
 | `/udomi` | Adoption listings |
 | `/urgentno` | Urgent help board (all types, filterable) |
 | `/donori` | Donor registry info + CTA |
+| `/donori/prijava` | Register a pet as a blood donor (guarded) |
 | `/prijava` | Login |
 | `/registracija` | Register |
 | `/moj-nalog` | Account (guarded) |
