@@ -4,7 +4,8 @@ import { UrgentService } from '../../core/services/urgent.service';
 import { MatchSuggestion, Species, UrgentRequest, UrgentStatus, UrgentType } from '../../core/models/api.models';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { IconComponent } from '../../shared/icon.component';
-import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
+import { relativeTime } from '../../shared/dates';
+import { resolvePhotoUrl } from '../../shared/listing';
 import { Subscription, forkJoin, map, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 

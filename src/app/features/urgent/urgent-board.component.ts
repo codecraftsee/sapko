@@ -5,7 +5,8 @@ import { Subscription } from 'rxjs';
 import { UrgentService } from '../../core/services/urgent.service';
 import { Species, UrgentRequest, UrgentType } from '../../core/models/api.models';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
-import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
+import { relativeTime } from '../../shared/dates';
+import { resolvePhotoUrl } from '../../shared/listing';
 
 interface UrgentMeta {
   icon: string;

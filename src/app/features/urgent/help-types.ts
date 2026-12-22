@@ -50,9 +50,3 @@ export const bloodGroupLabel = (group: unknown): string | null => {
   }
   return null;
 };
-
-/** Today as `yyyy-mm-dd` in the user's time zone, the format of `<input type="date">`. */
-export const todayIso = (now: Date = new Date()): string => {
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-};

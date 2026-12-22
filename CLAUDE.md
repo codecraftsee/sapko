@@ -46,6 +46,7 @@ Backend expected at `http://localhost:8001` (see `src/environments/environment.t
 - Auth token stored in `localStorage` under `sapko.access` / `sapko.refresh`
 - `authInterceptor` attaches the Bearer token to every HTTP request
 - `authGuard` protects routes that require login
+- Dates go through `src/app/shared/dates.ts` (date-fns, Serbian locale): `parseApiDate`, `formatDate(value, 'd. MMMM yyyy.')`, `relativeTime`, `todayIso`. The API sends timestamps as UTC ending in `Z`, and dates as `yyyy-mm-dd`. Don't call `toLocaleDateString` or build date strings by hand.
 
 ## Scripts
 - `npm start` — dev server (`ng serve`)

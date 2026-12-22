@@ -9,7 +9,8 @@ import { PetPayload, PetService } from '../../core/services/pet.service';
 import { apiMessage, apiStatus } from '../../shared/api-error';
 import { FORM_A11Y } from '../../shared/form-a11y';
 import { requiredText } from '../../shared/validators';
-import { BLOOD_GROUPS, todayIso } from '../urgent/help-types';
+import { todayIso } from '../../shared/dates';
+import { BLOOD_GROUPS } from '../urgent/help-types';
 
 interface DonorModel {
   species: Species;

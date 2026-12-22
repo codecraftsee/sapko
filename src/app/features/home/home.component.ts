@@ -14,9 +14,8 @@ import {
   byNewest,
   fromAdoption,
   fromUrgent,
-  parseApiDate,
-  relativeTime,
 } from '../../shared/listing';
+import { formatDate, parseApiDate, relativeTime } from '../../shared/dates';
 import { ListingCardComponent } from '../../shared/listing-card.component';
 
 interface Intent {
@@ -124,7 +123,7 @@ export class HomeComponent implements OnInit {
         description: r.description,
         city: r.city,
         when: r.deadline
-          ? `rok: ${parseApiDate(r.deadline).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long' })}`
+          ? `rok: ${formatDate(r.deadline, 'd. MMMM')}`
           : relativeTime(r.created_at),
       })),
   );
