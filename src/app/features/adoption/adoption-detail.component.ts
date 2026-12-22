@@ -11,7 +11,8 @@ import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { IconComponent } from '../../shared/icon.component';
 import { PhotoGalleryComponent } from '../../shared/photo-gallery.component';
 import { ShareButtonComponent } from '../../shared/share-button.component';
-import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
+import { relativeTime } from '../../shared/dates';
+import { resolvePhotoUrl } from '../../shared/listing';
 
 interface Fact {
   label: string;

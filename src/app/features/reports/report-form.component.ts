@@ -8,7 +8,8 @@ import { apiMessage } from '../../shared/api-error';
 import { FORM_A11Y } from '../../shared/form-a11y';
 import { IconComponent } from '../../shared/icon.component';
 import { MapPickerComponent } from '../../shared/map-picker.component';
-import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
+import { relativeTime } from '../../shared/dates';
+import { resolvePhotoUrl } from '../../shared/listing';
 import { requiredText } from '../../shared/validators';
 
 type ReportKind = 'lost' | 'found';

@@ -13,7 +13,8 @@ import { apiMessage, apiStatus } from '../../shared/api-error';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { FORM_A11Y } from '../../shared/form-a11y';
 import { IconComponent } from '../../shared/icon.component';
-import { ListingKind, fromAdoption, fromUrgent, parseApiDate, relativeTime } from '../../shared/listing';
+import { formatDate, parseApiDate, relativeTime } from '../../shared/dates';
+import { ListingKind, fromAdoption, fromUrgent } from '../../shared/listing';
 import { bloodGroupLabel } from '../urgent/help-types';
 
 interface MyPost {
@@ -98,7 +99,7 @@ export class AccountComponent implements OnInit {
     this.#donorRegs().map((d) => {
       const species = d.pet?.species === 'cat' ? 'Mačka' : 'Pas';
       const group = bloodGroupLabel(d.blood_group);
-      const last = d.last_donation_date ? `poslednja donacija ${formatDate(d.last_donation_date)}` : '';
+      const last = d.last_donation_date ? `poslednja donacija ${formatDate(d.last_donation_date, 'd.M.yyyy.')}` : '';
       return {
         id: d.id,
         petId: d.pet_id,
@@ -284,9 +285,3 @@ export class AccountComponent implements OnInit {
     void this.#router.navigateByUrl('/');
   }
 }
-
-/** `2026-11-03` → `3.11.2026.` */
-const formatDate = (iso: string): string => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return y && m && d ? `${d}.${m}.${y}.` : iso;
-};

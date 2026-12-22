@@ -13,7 +13,8 @@ import { ListingCardData } from '../../shared/listing';
 import { PhotoPickerComponent } from '../../shared/photo-picker.component';
 import { PickedPhoto, sendPostPhotos } from '../../shared/photos';
 import { requiredText } from '../../shared/validators';
-import { BLOOD_GROUPS, HELP_TYPE_INFO, HelpType, helpTypeInfo, todayIso } from './help-types';
+import { todayIso } from '../../shared/dates';
+import { BLOOD_GROUPS, HELP_TYPE_INFO, HelpType, helpTypeInfo } from './help-types';
 
 interface UrgentModel {
   type: HelpType;

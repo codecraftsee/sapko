@@ -9,7 +9,8 @@ import { apiMessage, apiStatus } from '../../shared/api-error';
 import { ContactCardComponent } from '../../shared/contact-card.component';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { IconComponent } from '../../shared/icon.component';
-import { parseApiDate, relativeTime, resolvePhotoUrl } from '../../shared/listing';
+import { formatDate, relativeTime } from '../../shared/dates';
+import { resolvePhotoUrl } from '../../shared/listing';
 import { PhotoGalleryComponent } from '../../shared/photo-gallery.component';
 import { ShareButtonComponent } from '../../shared/share-button.component';
 import { bloodGroupLabel, helpTypeInfo, isHelpType } from './help-types';
@@ -55,7 +56,7 @@ export class UrgentDetailComponent {
   });
   protected readonly deadline = computed(() => {
     const d = this.request()?.deadline;
-    return d ? parseApiDate(d).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+    return d ? formatDate(d, 'd. MMMM yyyy.') : null;
   });
   protected readonly isOwner = computed(() => {
     const r = this.request();

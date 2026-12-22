@@ -1,5 +1,5 @@
 import { AdoptionListing, UrgentRequest } from '../core/models/api.models';
-import { byNewest, fromAdoption, fromUrgent, parseApiDate, relativeTime, resolvePhotoUrl } from './listing';
+import { byNewest, fromAdoption, fromUrgent, resolvePhotoUrl } from './listing';
 
 const urgent = (over: Partial<UrgentRequest> = {}): UrgentRequest => ({
   id: 'u1',
@@ -9,26 +9,12 @@ const urgent = (over: Partial<UrgentRequest> = {}): UrgentRequest => ({
   description: 'Opis',
   city: 'Beograd',
   status: 'open',
-  created_at: '2026-12-10T10:00:00',
+  created_at: '2026-12-10T10:00:00Z',
   photos: [],
   ...over,
 });
 
 describe('listing helpers', () => {
-  it('reads API timestamps without a zone as UTC', () => {
-    expect(parseApiDate('2026-12-10T10:00:00').toISOString()).toBe('2026-12-10T10:00:00.000Z');
-    expect(parseApiDate('2026-12-10T10:00:00+01:00').toISOString()).toBe('2026-12-10T09:00:00.000Z');
-  });
-
-  it('describes how long ago something happened', () => {
-    const now = new Date('2026-12-10T12:00:00Z');
-    expect(relativeTime('2026-12-10T11:59:40', now)).toBe('upravo');
-    expect(relativeTime('2026-12-10T11:45:00', now)).toBe('pre 15 min');
-    expect(relativeTime('2026-12-10T06:00:00', now)).toBe('pre 6 h');
-    expect(relativeTime('2026-12-09T10:00:00', now)).toBe('juče');
-    expect(relativeTime('2026-12-05T12:00:00', now)).toBe('pre 5 dana');
-  });
-
   it('prefixes server-stored photos with the API address', () => {
     expect(resolvePhotoUrl('/uploads/x.jpg')).toMatch(/^https?:\/\/.+\/uploads\/x\.jpg$/);
     expect(resolvePhotoUrl('https://cdn.example/x.jpg')).toBe('https://cdn.example/x.jpg');
@@ -51,7 +37,7 @@ describe('listing helpers', () => {
       pet_id: 'p1',
       city: 'Beograd',
       status: 'open',
-      created_at: '2026-12-10T10:00:00',
+      created_at: '2026-12-10T10:00:00Z',
       pet: {
         id: 'p1',
         owner_id: 'a1',
@@ -61,7 +47,7 @@ describe('listing helpers', () => {
         sex: 'male',
         vaccinated: true,
         neutered: true,
-        created_at: '2026-12-10T10:00:00',
+        created_at: '2026-12-10T10:00:00Z',
         photos: [],
       },
     };
@@ -72,8 +58,8 @@ describe('listing helpers', () => {
   });
 
   it('sorts newest first', () => {
-    const older = fromUrgent(urgent({ id: 'a', created_at: '2026-12-01T10:00:00' }));
-    const newer = fromUrgent(urgent({ id: 'b', created_at: '2026-12-09T10:00:00' }));
+    const older = fromUrgent(urgent({ id: 'a', created_at: '2026-12-01T10:00:00Z' }));
+    const newer = fromUrgent(urgent({ id: 'b', created_at: '2026-12-09T10:00:00Z' }));
     expect([older, newer].sort(byNewest).map((c) => c.id)).toEqual(['b', 'a']);
   });
 });

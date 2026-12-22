@@ -1,4 +1,4 @@
-import { bloodGroupLabel, helpTypeInfo, isHelpType, todayIso } from './help-types';
+import { bloodGroupLabel, helpTypeInfo, isHelpType } from './help-types';
 
 describe('help types', () => {
   it('tells calls for help apart from lost/found reports', () => {
@@ -19,10 +19,5 @@ describe('help types', () => {
     expect(bloodGroupLabel('unknown')).toBeNull();
     expect(bloodGroupLabel(undefined)).toBeNull();
     expect(bloodGroupLabel(42)).toBeNull();
-  });
-
-  it('formats today as a local yyyy-mm-dd date', () => {
-    expect(todayIso(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
-    expect(todayIso(new Date(2026, 11, 31, 0, 5))).toBe('2026-12-31');
   });
 });

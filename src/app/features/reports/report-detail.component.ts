@@ -3,7 +3,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UrgentService } from '../../core/services/urgent.service';
 import { AuthService } from '../../core/services/auth.service';
 import { MatchSuggestion, UrgentRequest } from '../../core/models/api.models';
-import { relativeTime, resolvePhotoUrl } from '../../shared/listing';
+import { relativeTime } from '../../shared/dates';
+import { resolvePhotoUrl } from '../../shared/listing';
 import { isHelpType } from '../urgent/help-types';
 
 /** One lost or found report, with possible matches. Calls for help have their own page at /urgentno/:id. */

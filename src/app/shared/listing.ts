@@ -1,5 +1,6 @@
 import { environment } from '../../environments/environment';
 import { AdoptionListing, Species, UrgentRequest, UrgentType } from '../core/models/api.models';
+import { parseApiDate, relativeTime } from './dates';
 
 /** The four kinds of post a visitor can tell apart at a glance. */
 export type ListingKind = 'adopt' | 'lost' | 'found' | 'urgent';
@@ -46,27 +47,6 @@ export const urgentKind = (type: UrgentType): ListingKind => {
 export const resolvePhotoUrl = (url: string | undefined): string | undefined => {
   if (!url) return undefined;
   return url.startsWith('http') ? url : `${environment.apiUrl}${url}`;
-};
-
-/** The API sends UTC timestamps without a zone; read them as UTC, not local time. */
-export const parseApiDate = (iso: string): Date => {
-  const hasZone = /[zZ]|[+-]\d\d:?\d\d$/.test(iso);
-  const hasTime = iso.includes('T');
-  const date = new Date(hasZone || !hasTime ? iso : `${iso}Z`);
-  return Number.isNaN(date.getTime()) ? new Date(0) : date;
-};
-
-export const relativeTime = (iso: string, now: Date = new Date()): string => {
-  const date = parseApiDate(iso);
-  const minutes = Math.round((now.getTime() - date.getTime()) / 60_000);
-  if (minutes < 1) return 'upravo';
-  if (minutes < 60) return `pre ${minutes} min`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `pre ${hours} h`;
-  const days = Math.round(hours / 24);
-  if (days === 1) return 'juče';
-  if (days < 30) return `pre ${days} dana`;
-  return date.toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 const SPECIES_LABEL: Record<Species, string> = { dog: 'Pas', cat: 'Mačka' };
