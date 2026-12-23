@@ -77,6 +77,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/how-it-works/how-it-works.component').then((m) => m.HowItWorksComponent),
   },
   {
+    path: 'privatnost',
+    title: 'Politika privatnosti — Šapko',
+    loadComponent: () => import('./features/privacy/privacy.component').then((m) => m.PrivacyComponent),
+  },
+  {
     path: 'prijava',
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
   },

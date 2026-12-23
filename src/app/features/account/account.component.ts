@@ -1,7 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { FormField, FormRoot, form, maxLength, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, form, maxLength, required, validate } from '@angular/forms/signals';
 import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { AdoptionListing, AdoptionStatus, DonorRegistration, UrgentRequest, UrgentStatus } from '../../core/models/api.models';
 import { AdoptionService } from '../../core/services/adoption.service';
@@ -163,6 +163,21 @@ export class AccountComponent implements OnInit {
     { submission: { action: async () => this.#saveProfile() } },
   );
 
+  // ---- Delete account ----
+  protected readonly deletingAccount = signal(false);
+  protected readonly accountDeleted = signal(false);
+  // The confirmation replaces the whole page while it is scrolled to the bottom: focus its heading,
+  // which scrolls it into view and lets screen readers announce it.
+  private readonly deletedTitle = viewChild<ElementRef<HTMLElement>>('deletedTitle');
+  readonly #focusDeletedTitle = effect(() => this.deletedTitle()?.nativeElement.focus());
+  protected readonly deleteError = signal('');
+  readonly #deleteModel = signal({ password: '' });
+  protected readonly deleteForm = form(
+    this.#deleteModel,
+    (p) => required(p.password, { message: 'Unesite lozinku.' }),
+    { submission: { action: async () => this.#deleteAccount() } },
+  );
+
   ngOnInit(): void {
     this.load();
   }
@@ -278,6 +293,30 @@ export class AccountComponent implements OnInit {
     if (!post.open) return 'Ponovo otvori';
     if (post.source === 'adoption') return 'Udomljen je';
     return post.kind === 'lost' || post.kind === 'found' ? 'Vraćen je kući' : 'Rešeno';
+  }
+
+  protected openDelete(): void {
+    this.deleteError.set('');
+    this.deleteForm().reset({ password: '' });
+    this.deletingAccount.set(true);
+  }
+
+  protected cancelDelete(): void {
+    this.deletingAccount.set(false);
+  }
+
+  async #deleteAccount(): Promise<undefined> {
+    this.deleteError.set('');
+    try {
+      await firstValueFrom(this.auth.deleteAccount(this.#deleteModel().password));
+      this.auth.logout();
+      this.accountDeleted.set(true);
+    } catch (e) {
+      this.deleteError.set(
+        apiStatus(e) === 400 ? 'Lozinka nije tačna.' : (apiMessage(e) ?? 'Brisanje nije uspelo. Pokušajte ponovo.'),
+      );
+    }
+    return undefined;
   }
 
   protected logout(): void {

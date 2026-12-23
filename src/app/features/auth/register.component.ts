@@ -55,6 +55,19 @@ const PHONE = /^\+?[\d\s/-]{6,20}$/;
             <span class="ui-hint">Najmanje 8 znakova.</span>
           }
         </label>
+        <div class="ui-field">
+          <label class="ui-check">
+            <input type="checkbox" [formField]="f.acceptPrivacy" />
+            <span>
+              Pročitao/la sam
+              <a routerLink="/privatnost" target="_blank" rel="noopener">politiku privatnosti</a>
+              i prihvatam je.
+            </span>
+          </label>
+          @if (f.acceptPrivacy().touched() && f.acceptPrivacy().invalid()) {
+            <span class="ui-error">{{ f.acceptPrivacy().errors()[0].message }}</span>
+          }
+        </div>
         @if (error()) {
           <p class="ui-alert ui-alert--error" role="alert">{{ error() }}</p>
         }
@@ -73,7 +86,7 @@ export class RegisterComponent {
   readonly #router = inject(Router);
   readonly #route = inject(ActivatedRoute);
 
-  readonly #model = signal({ email: '', full_name: '', city: '', phone: '', password: '' });
+  readonly #model = signal({ email: '', full_name: '', city: '', phone: '', password: '', acceptPrivacy: false });
   protected readonly f = form(
     this.#model,
     (p) => {
@@ -87,6 +100,9 @@ export class RegisterComponent {
       );
       required(p.password, { message: 'Unesite lozinku.' });
       minLength(p.password, 8, { message: 'Lozinka mora imati najmanje 8 znakova.' });
+      validate(p.acceptPrivacy, ({ value }) =>
+        value() ? undefined : { kind: 'privacy', message: 'Da biste otvorili nalog, prihvatite politiku privatnosti.' },
+      );
     },
     { submission: { action: async () => this.#register() } },
   );
@@ -105,6 +121,7 @@ export class RegisterComponent {
           full_name: m.full_name.trim(),
           city: m.city.trim() || undefined,
           phone: m.phone.trim() || undefined,
+          accept_privacy: true,
         }),
       );
       this.#auth.loadCurrentUser().subscribe();

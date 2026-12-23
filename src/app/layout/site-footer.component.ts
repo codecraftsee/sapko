@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SapkoLogoComponent } from './sapko-logo.component';
 
-/** Site footer. Only links to pages that exist; legal pages are added in the launch phase. */
+/** Site footer. Only links to pages that exist. */
 @Component({
   selector: 'app-site-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +25,7 @@ import { SapkoLogoComponent } from './sapko-logo.component';
           <strong>O Šapku</strong>
           <a routerLink="/kako-radi">Kako radi</a>
           <a routerLink="/prijavi">Objavi oglas</a>
+          <a routerLink="/privatnost">Politika privatnosti</a>
         </nav>
       </div>
       <div class="ui-container foot-bottom">© {{ year }} Šapko</div>
