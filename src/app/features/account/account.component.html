@@ -1,4 +1,11 @@
 <div class="ui-container page">
+@if (accountDeleted()) {
+  <section class="card deleted" role="status">
+    <h1 tabindex="-1" #deletedTitle>Nalog je obrisan</h1>
+    <p>Obrisali smo vaš nalog i sve vaše oglase, fotografije i prijave donora. Hvala što ste koristili Šapko.</p>
+    <a routerLink="/" class="ui-btn ui-btn--primary">Na početnu</a>
+  </section>
+} @else {
   <header class="head">
     <h1>Moj nalog</h1>
     <a routerLink="/prijavi" class="ui-btn ui-btn--primary"><app-icon name="plus" [size]="18" />Objavi oglas</a>
@@ -194,7 +201,37 @@
     }
   </section>
 
+  <section class="card delete-account" aria-labelledby="delete-title">
+    <h2 id="delete-title">Brisanje naloga</h2>
+    <p class="muted">
+      Brisanjem naloga trajno brišete i sve svoje oglase, fotografije, ljubimce i prijave donora. To ne može da se poništi.
+    </p>
+    @if (!deletingAccount()) {
+      <button type="button" class="ui-btn ui-btn--outline danger" (click)="openDelete()">Obriši nalog</button>
+    } @else {
+      <form [formRoot]="deleteForm" class="delete-form">
+        <label class="ui-field">
+          <span class="ui-label">Lozinka, za potvrdu</span>
+          <input class="ui-input" type="password" autocomplete="current-password" [formField]="deleteForm.password" />
+          @if (deleteForm.password().touched() && deleteForm.password().invalid()) {
+            <span class="ui-error">{{ deleteForm.password().errors()[0].message }}</span>
+          }
+        </label>
+        @if (deleteError()) {
+          <p class="ui-alert ui-alert--error" role="alert">{{ deleteError() }}</p>
+        }
+        <div class="row">
+          <button type="submit" class="ui-btn ui-btn--primary danger-btn" [disabled]="deleteForm().submitting()">
+            {{ deleteForm().submitting() ? 'Brišem…' : 'Trajno obriši nalog' }}
+          </button>
+          <button type="button" class="ui-btn ui-btn--outline" (click)="cancelDelete()">Odustani</button>
+        </div>
+      </form>
+    }
+  </section>
+
   <button type="button" class="ui-btn ui-btn--outline logout" (click)="logout()">
     <app-icon name="logout" [size]="18" />Odjavi se
   </button>
+}
 </div>

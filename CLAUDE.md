@@ -32,7 +32,8 @@ Backend expected at `http://localhost:8001` (see `src/environments/environment.t
 | `/donori/prijava` | Register a pet as a blood donor (guarded) |
 | `/prijava` | Login |
 | `/registracija` | Register |
-| `/moj-nalog` | Account (guarded) |
+| `/moj-nalog` | Account (guarded), incl. account deletion |
+| `/privatnost` | Privacy policy (keep it true to what the app stores and shares) |
 
 ## Angular agent tooling
 - Official Angular skill installed in `.claude/skills/angular-developer` — follow it for Angular code.

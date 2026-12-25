@@ -233,3 +233,77 @@ describe('AccountComponent when a list fails to load', () => {
     http.expectNone(`${API}/api/pets/p1`);
   });
 });
+
+describe('AccountComponent account deletion', () => {
+  const DELETE_URL = `${environment.apiUrl}/api/users/me`;
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<AccountComponent>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
+
+  const settle = async (): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  };
+
+  const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const page = (): string => (el().textContent as string).replace(/\s+/g, ' ');
+  const button = (text: string): HTMLButtonElement =>
+    [...el().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(text))!;
+
+  const openAndConfirm = async (password: string): Promise<void> => {
+    localStorage.setItem('sapko.access', 'token');
+    TestBed.inject(AuthService).loadCurrentUser().subscribe();
+    http.expectOne(ME_URL).flush({ ...USER, is_verified: true });
+    fixture = TestBed.createComponent(AccountComponent);
+    await settle();
+    http.match((r) => r.url.endsWith('/mine')).forEach((r) => r.flush([]));
+    await settle();
+
+    button('Obriši nalog').click();
+    await settle();
+    const input = el().querySelector<HTMLInputElement>('.delete-form input[type=password]')!;
+    input.value = password;
+    input.dispatchEvent(new Event('input'));
+    button('Trajno obriši nalog').click();
+    await settle();
+  };
+
+  it('asks for the password, deletes the account and logs out', async () => {
+    await openAndConfirm('Test12345!');
+    const req = http.expectOne({ url: DELETE_URL, method: 'DELETE' });
+    expect(req.request.body).toEqual({ password: 'Test12345!' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+
+    expect(page()).toContain('Nalog je obrisan');
+    expect(TestBed.inject(AuthService).user()).toBeNull();
+    expect(localStorage.getItem('sapko.access')).toBeNull();
+  });
+
+  it('says so when the password is wrong and keeps the account', async () => {
+    await openAndConfirm('wrong');
+    http.expectOne({ url: DELETE_URL, method: 'DELETE' }).flush({ detail: 'Lozinka nije tačna' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+
+    expect(page()).toContain('Lozinka nije tačna.');
+    expect(page()).not.toContain('Nalog je obrisan');
+    expect(TestBed.inject(AuthService).user()).not.toBeNull();
+  });
+
+  it('sends nothing without a password', async () => {
+    await openAndConfirm('');
+    http.expectNone(DELETE_URL);
+    expect(page()).toContain('Unesite lozinku.');
+  });
+});

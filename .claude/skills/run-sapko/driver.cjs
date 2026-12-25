@@ -84,6 +84,9 @@ const settle = (page) => page.waitForTimeout(250);
       await page.locator('input[autocomplete=address-level2]').fill('Beograd');
       await page.locator('input[type=tel]').fill('064 123 4567');
       await page.locator('input[type=password]').fill(vars.password);
+      // The privacy policy checkbox (required since /privatnost); absent on older builds.
+      const privacy = page.locator('input[type=checkbox]');
+      if (await privacy.count()) await privacy.first().check();
       await page.locator('button[type=submit]').click();
       await page.waitForURL((u) => !u.pathname.startsWith('/registracija'), { timeout: 15000 });
       return `registered ${vars.email} / ${vars.password}`;

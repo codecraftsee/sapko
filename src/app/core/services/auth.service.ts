@@ -39,7 +39,15 @@ export class AuthService {
       .pipe(tap((res) => this.#storeTokens(res)));
   }
 
-  register(payload: { email: string; password: string; full_name?: string; phone?: string; city?: string }) {
+  register(payload: {
+    email: string;
+    password: string;
+    full_name?: string;
+    phone?: string;
+    city?: string;
+    /** The privacy policy checkbox; the API refuses registration without it. */
+    accept_privacy: true;
+  }) {
     return this.#http
       .post<TokenResponse>(`${this.#base}/api/auth/register`, payload)
       .pipe(tap((res) => this.#storeTokens(res)));
@@ -58,6 +66,11 @@ export class AuthService {
   /** Update the logged-in user's name, phone or city (shown as contact on their posts). */
   updateProfile(payload: { full_name?: string; phone?: string; city?: string }): Observable<User> {
     return this.#http.put<User>(`${this.#base}/api/users/me`, payload).pipe(tap((u) => this.#user.set(u)));
+  }
+
+  /** Delete the account and all its data. The API asks for the password again. */
+  deleteAccount(password: string): Observable<void> {
+    return this.#http.delete<void>(`${this.#base}/api/users/me`, { body: { password } });
   }
 
   logout() {
