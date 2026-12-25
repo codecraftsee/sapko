@@ -123,9 +123,10 @@ import { RouterLink } from '@angular/router';
       <section aria-labelledby="keep">
         <h2 id="keep">Koliko dugo ih čuvamo</h2>
         <p>
-          Podatke čuvamo dok imate nalog. Kada obrišete oglas, prijavu ili fotografiju, brišemo ih odmah. Kada obrišete
-          nalog, odmah i trajno brišemo i sve što mu pripada: oglase, fotografije, ljubimce i prijave donora. Serverske
-          zapise čuvamo samo onoliko koliko je potrebno za bezbednost.
+          Podatke čuvamo dok imate nalog. Oglas zatvarate sami, na stranici Moj nalog; ako želite da ga potpuno uklonimo,
+          zajedno sa fotografijama, pišite nam na <a [href]="'mailto:' + contact">{{ contact }}</a>. Prijavu donora
+          brišete sami, i brišemo je odmah. Kada obrišete nalog, odmah i trajno brišemo i sve što mu pripada: oglase,
+          fotografije, ljubimce i prijave donora. Serverske zapise čuvamo samo onoliko koliko je potrebno za bezbednost.
         </p>
       </section>
 
